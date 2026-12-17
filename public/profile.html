@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My profile · MindMirror</title>
+  <meta name="description" content="MindMirror — a short personality test with an AI-written report. Reflect · Think · Grow.">
+  <link rel="icon" type="image/png" href="img/logo-mark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script>try { document.documentElement.setAttribute('data-theme', JSON.parse(localStorage.getItem('mm_theme')) || 'dark'); } catch (e) {}</script>
+</head>
+<body>
+<main class="fade prof" id="page">
+ 
+  <h1 data-i18n="prof.h1"></h1>
+  <div id="pcard"></div>
+  <div class="summary" id="summary"></div>
+  <div class="grid2 prof-forms">
+    <form class="card" id="nameForm" novalidate>
+      <h3 data-i18n="prof.edit.h"></h3>
+      <label for="pName" data-i18n="f.name"></label>
+      <input id="pName" data-i18n-ph="ph.name" autocomplete="name">
+      <div class="err" id="nErr"></div>
+      <button class="btn" style="margin-top:16px" data-i18n="prof.save"></button>
+    </form>
+    <form class="card" id="pwForm" novalidate>
+      <h3 data-i18n="prof.pw.h"></h3>
+      <label for="pCur" data-i18n="prof.pw.cur"></label><input id="pCur" type="password" autocomplete="current-password" dir="ltr">
+      <label for="pNew" data-i18n="prof.pw.new"></label><input id="pNew" type="password" data-i18n-ph="ph.pass" autocomplete="new-password" minlength="8" dir="ltr">
+      <label for="pNew2" data-i18n="f.confirm"></label><input id="pNew2" type="password" autocomplete="new-password" minlength="8" dir="ltr">
+      <div class="err" id="wErr"></div>
+      <button class="btn" style="margin-top:16px" data-i18n="prof.save"></button>
+    </form>
+  </div>
+  <h2 class="sub" data-i18n="prof.recent"></h2>
+  <div class="hist" id="list"></div>
+  <div class="row"><a class="btn" href="test.html" data-i18n="btn.take"></a><a class="btn ghost" href="history.html" data-i18n="prof.all"></a></div>
+</main>
+
+<script src="js/lang-content.js"></script>
+<script src="js/lang-questions.js"></script>
+<script src="js/data.js"></script>
+<script src="js/scoring.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/common.js"></script>
+<script>
+{
+  renderChrome('profile.html');
+  const page = $('page');
+  if (gate(page)) {
+    let me = null, data = null;
+    const name = (n) => (TYPES[n] ? tType(n).n : n);
+    function draw() {
+      const adm = me.role === 'admin';
+      $('pcard').innerHTML = `<div class="card pcard"><span class="avatar avatar-lg">${esc((me.name[0] || '?').toUpperCase())}</span>
+        <div><h2>${esc(me.name)}</h2><p class="muted" dir="ltr" style="text-align:start">${esc(me.email)}</p>
+        <span class="role-pill">${adm ? icon('shield', 16) + ' ' + t('prof.role.admin') : icon('user', 16) + ' ' + t('prof.role.user')}${me.createdAt ? ' · ' + t('prof.since', { d: new Date(me.createdAt).toLocaleDateString(LANGS[LANG].locale, { year: 'numeric', month: 'short', day: 'numeric' }) }) : ''}</span></div></div>`;
+      $('summary').innerHTML = `
+        <div class="card"><span class="muted">${t('hist.taken')}</span><b>${data.total}</b></div>
+        <div class="card"><span class="muted">${t('hist.common')}</span><b>${data.mostCommon ? (TYPES[data.mostCommon] ? icon(TYPES[data.mostCommon].icon, 18) + ' ' : '') + esc(name(data.mostCommon)) : '—'}</b></div>
+        <div class="card"><span class="muted">${t('hist.latest')}</span><b>${data.latest ? esc(name(data.latest.mainType)) : '—'}</b></div>`;
+      $('list').innerHTML = data.items.length ? data.items.map((r) => `
+        <div class="card hrow"><span class="ico">${icon(TYPES[r.mainType].icon, 18)}</span>
+          <div class="info"><b>${esc(name(r.mainType))}${r.styleType ? ' · ' + esc(name(r.styleType)) : ''}</b><br><small>${t('res.attempt', { n: r.attemptNo })} · ${fmtDate(r.completedAt)} · ${t('res.match', { n: r.match })}</small></div>
+          <div class="actions"><a class="btn-sm ghost" href="result.html?id=${r._id}">${t('hist.view')}</a></div></div>`).join('')
+        : `<div class="card empty"><h2>${t('hist.empty')}</h2><p class="muted">${t('hist.emptyp')}</p></div>`;
+      $('pName').value = me.name;
+    }
+    async function load() {
+      try {
+        me = await api('/api/auth/me');                          // users collection: findById
+        data = await api('/api/results/me?limit=3');             // latest 3 results of this user
+        draw();
+      } catch (e) { showError(page, e.message); }
+    }
+    window.onLang = () => { if (me) draw(); };
+    $('nameForm').onsubmit = async (e) => {
+      e.preventDefault(); const name = $('pName').value.trim(); $('nErr').textContent = '';
+      if (name.length < 2) return ($('nErr').textContent = t('err.name'));
+      try {
+        const u = await api('/api/auth/me', { method: 'PATCH', body: JSON.stringify({ name }) });
+        me = u; setSession(getToken(), { ...getSession(), name: u.name }); renderChrome('profile.html'); draw(); toast(t('prof.saved'));
+      } catch (er) { $('nErr').textContent = er.message; }
+    };
+    $('pwForm').onsubmit = async (e) => {
+      e.preventDefault(); const cur = $('pCur').value, p1 = $('pNew').value, p2 = $('pNew2').value, err = (m) => ($('wErr').textContent = m); err('');
+      if (p1.length < 8) return err(t('err.pass8'));
+      if (p1 !== p2) return err(t('err.match'));
+      try { await api('/api/auth/password', { method: 'PATCH', body: JSON.stringify({ current: cur, password: p1 }) }); $('pwForm').reset(); toast(t('prof.pw.saved')); }
+      catch (er) { err(er.message); }
+    };
+    load();
+  }
+}
+</script>
+</body>
+</html>

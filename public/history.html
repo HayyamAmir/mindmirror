@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>My history · MindMirror</title>
+  <meta name="description" content="MindMirror — a short personality test with an AI-written report. Reflect · Think · Grow.">
+  <link rel="icon" type="image/png" href="img/logo-mark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script>try { document.documentElement.setAttribute('data-theme', JSON.parse(localStorage.getItem('mm_theme')) || 'dark'); } catch (e) {}</script>
+</head>
+<body>
+<main class="fade" id="page">
+  
+  <h1 data-i18n="hist.h1"></h1>
+  <p class="lead" data-i18n="hist.lead"></p>
+  <div class="summary" id="summary"></div>
+  <div class="hist" id="list"></div>
+  <div class="pager" id="pager"></div>
+</main>
+<div class="modal" id="confirm" hidden>
+  <div class="card"><h3 data-i18n="hist.delq"></h3><p class="muted" data-i18n="hist.delp"></p>
+    <div class="row" style="justify-content:flex-end"><button class="btn ghost" id="cNo" data-i18n="hist.cancel"></button><button class="btn" id="cYes" data-i18n="hist.del"></button></div></div>
+</div>
+
+<script src="js/lang-content.js"></script>
+<script src="js/lang-questions.js"></script>
+<script src="js/data.js"></script>
+<script src="js/scoring.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/common.js"></script>
+<script>
+{
+  renderChrome('history.html');
+  const page = $('page');
+  if (gate(page)) {
+    const PER = 5; let pg = 0, delId = null;
+    const name = (n) => (TYPES[n] ? tType(n).n : n);
+    async function render() {
+      try {
+        // GET /api/results/me → find({ userId }).sort({ completedAt: -1 }).skip().limit()
+        const d = await api(`/api/results/me?limit=${PER}&skip=${pg * PER}`);
+        $('summary').innerHTML = `
+          <div class="card"><span class="muted">${t('hist.taken')}</span><b>${d.total}</b></div>
+          <div class="card"><span class="muted">${t('hist.common')}</span><b>${d.mostCommon ? (TYPES[d.mostCommon] ? icon(TYPES[d.mostCommon].icon, 18) + ' ' : '') + esc(name(d.mostCommon)) : '—'}</b></div>
+          <div class="card"><span class="muted">${t('hist.latest')}</span><b>${d.latest ? esc(name(d.latest.mainType)) : '—'}</b></div>`;
+        if (!d.total) { $('list').innerHTML = `<div class="card empty"><h2>${t('hist.empty')}</h2><p class="muted">${t('hist.emptyp')}</p><a class="btn" href="test.html">${t('btn.take')}</a></div>`; $('pager').innerHTML = ''; return; }
+        const pages = Math.ceil(d.total / PER);
+        if (pg >= pages) { pg = pages - 1; return render(); }
+        $('list').innerHTML = d.items.map((r) => `
+          <div class="card hrow"><span class="ico">${icon(TYPES[r.mainType].icon, 18)}</span>
+            <div class="info"><b>${esc(name(r.mainType))}${r.styleType ? ' · ' + esc(name(r.styleType)) : ''}</b><br><small>${t('res.attempt', { n: r.attemptNo })} · ${fmtDate(r.completedAt)} · ${t('res.match', { n: r.match })}</small></div>
+            <div class="actions"><a class="btn-sm ghost" href="result.html?id=${r._id}">${t('hist.view')}</a><button class="btn-sm danger" data-del="${r._id}">${t('hist.del')}</button></div></div>`).join('');
+        $('pager').innerHTML = pages > 1 ? Array.from({ length: pages }, (_, i) => `<button class="btn-sm ${i === pg ? 'primary' : 'ghost'}" data-pg="${i}">${i + 1}</button>`).join('') : '';
+      } catch (e) { showError($('list'), e.message); }
+    }
+    window.onLang = render;
+    page.onclick = (e) => {
+      const d = e.target.closest('[data-del]'), p = e.target.closest('[data-pg]');
+      if (d) { delId = d.dataset.del; $('confirm').hidden = false; }
+      if (p) { pg = +p.dataset.pg; render(); }
+    };
+    $('cNo').onclick = () => ($('confirm').hidden = true);
+    $('cYes').onclick = async () => {
+      $('confirm').hidden = true;
+      try { await api('/api/results/' + delId, { method: 'DELETE' }); toast(t('hist.deleted')); render(); } catch (e) { toast(e.message); }
+    };
+    render();
+  }
+}
+</script>
+</body>
+</html>

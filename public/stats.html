@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Statistics · MindMirror</title>
+  <meta name="description" content="MindMirror — a short personality test with an AI-written report. Reflect · Think · Grow.">
+  <link rel="icon" type="image/png" href="img/logo-mark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script>try { document.documentElement.setAttribute('data-theme', JSON.parse(localStorage.getItem('mm_theme')) || 'dark'); } catch (e) {}</script>
+</head>
+<body>
+<main class="fade" id="page"></main>
+
+<script src="js/lang-content.js"></script>
+<script src="js/lang-questions.js"></script>
+<script src="js/data.js"></script>
+<script src="js/scoring.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/common.js"></script>
+<script>
+{
+  renderChrome('stats.html');
+  const page = $('page');
+  if (gate(page, 'admin')) load();
+  async function load() {
+    let R;
+    try { R = await api('/api/admin/reports'); } catch (e) { return showError(page, e.message); }   // all aggregation pipelines run on the server
+    const N = R.kpis.tests || 0;
+    if (!N) { page.innerHTML = `<div class="card empty"><h2>No results yet</h2><p class="muted">Reports appear after the first test is saved. To test with lots of data run <b>node db/02_seed.js</b>.</p></div>`; return; }
+    const pct = (n, t = N) => (n / t * 100).toFixed(1) + '%';
+    const hbars = (rows, total = N) => { const max = Math.max(...rows.map((r) => r.count), 1); return rows.map((r) => `<div class="hbar"><span>${TYPES[r._id] ? icon(TYPES[r._id].icon, 18) + ' ' : ''}${esc(String(r._id).replace(' Introvert', ''))}</span><div class="tb"><i style="width:${r.count / max * 100}%"></i></div><span>${r.count} · ${pct(r.count, total)}</span></div>`).join(''); };
+    const pipe = (name) => `<details><summary>MongoDB aggregation pipeline</summary><div class="code">${esc(R.pipelines[name])}</div></details>`;
+    const days = R.perDay; const maxDay = Math.max(...days.map((d) => d.tests), 1);
+    const intro = R.introStyles.reduce((a, r) => a + r.count, 0);
+    page.innerHTML = `
+    
+    <h1>What our users look like</h1>
+    
+    <div class="kpis">
+      <div class="card"><b>${N.toLocaleString()}</b><span>Tests completed</span></div>
+      <div class="card"><b>${R.kpis.users.toLocaleString()}</b><span>Users</span></div>
+      <div class="card"><b>${R.mainTypes[0] ? icon((TYPES[R.mainTypes[0]._id] || {}).icon, 20) + ' ' + R.mainTypes[0]._id : '—'}</b><span>Most common type</span></div>
+      <div class="card"><b>${Math.round(R.kpis.avgMatch)}%</b><span>Average match</span></div>
+    </div>
+    <div class="dash">
+      <div class="card"><h3>  Main type distribution</h3>${hbars(R.mainTypes)}</div>
+      <div class="card"><h3> Average trait scores</h3>
+        ${Object.entries(TRAITS).map(([k, t]) => `<div class="trait"><div class="lb"><span>${t.lo}</span><b>${icon(t.icon, 16)} ${t.name} · ${Math.round(R.avgTraits[k] || 0)}</b><span>${t.hi}</span></div><div class="tb"><i style="width:${R.avgTraits[k] || 0}%"></i></div></div>`).join('')}</div>
+      <div class="card"><h3> Style distribution</h3>${hbars(R.styles)}</div>
+      <div class="card"><h3> Tests per day (last 14 days)</h3>
+        <div class="cols">${days.map((d) => `<div title="${d._id}: ${d.tests} tests"><span>${d.tests}</span><i style="height:${d.tests / maxDay * 150}px"></i><span>${d._id.slice(8)}</span></div>`).join('')}</div></div>
+      <div class="card"><h3> Most common type + style combinations</h3>
+        <div class="scroll"><table class="tbl"><thead><tr><th>#</th><th>Combination</th><th style="text-align:right">Results</th><th style="text-align:right">Share</th></tr></thead>
+        <tbody>${R.combos.map((c, i) => `<tr><td>${i + 1}</td><td>${c._id.main} + ${c._id.style || 'Balanced'}</td><td class="n">${c.count}</td><td class="n">${pct(c.count)}</td></tr>`).join('')}</tbody></table></div></div>
+      <div class="card"><h3> Styles among introverts</h3><p class="note" style="margin:-6px 0 12px">Among ${intro} introverts</p>${intro ? hbars(R.introStyles.map((r) => ({ ...r, _id: r._id || 'Balanced' })), intro) : '<p class="muted">No introverts yet.</p>'}</div>
+      <div class="card full"><h3> How people answered each question</h3>
+        <p class="note" style="margin-top:-6px">Darker = first option (e.g. Strongly disagree), lighter = last option (Strongly agree).</p>
+        <div class="scroll"><table class="tbl"><thead><tr><th>Code</th><th>Question</th><th>Answers</th></tr></thead>
+        <tbody>${R.answerDist.map((q) => { const t = q.counts.reduce((a, b) => a + b, 0) || 1; return `<tr><td>${esc(q.code)}</td><td>${esc(q.text)}</td><td><div class="mini">${q.counts.map((v, i) => `<i style="width:${v / t * 100}%" title="${esc(q.labels[i] || '')}: ${v}"></i>`).join('')}</div></td></tr>`; }).join('')}</tbody></table></div></div>
+    </div>`;
+  }
+}
+</script>
+</body>
+</html>

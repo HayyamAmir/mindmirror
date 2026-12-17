@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>About · MindMirror</title>
+  <meta name="description" content="MindMirror — a short personality test with an AI-written report. Reflect · Think · Grow.">
+  <link rel="icon" type="image/png" href="img/logo-mark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script>try { document.documentElement.setAttribute('data-theme', JSON.parse(localStorage.getItem('mm_theme')) || 'dark'); } catch (e) {}</script>
+</head>
+<body>
+<main class="fade about">
+  <section class="about-hero">
+   
+    <h1 data-i18n="about.h1"></h1>
+    <p class="lead" data-i18n="about.lead"></p>
+  </section>
+
+  <section class="card about-what">
+    <h2 data-i18n="about.what.h"></h2>
+    <p data-i18n="about.what.p"></p>
+  </section>
+
+  <section class="about-grid">
+    <div class="card"><h3 data-i18n="about.does.h"></h3><ul class="bul tick"><li data-i18n="about.does.1"></li><li data-i18n="about.does.2"></li><li data-i18n="about.does.3"></li><li data-i18n="about.does.4"></li><li data-i18n="about.does.5"></li></ul></div>
+    <div class="card"><h3 data-i18n="about.not.h"></h3><ul class="bul cross"><li data-i18n="about.not.1"></li><li data-i18n="about.not.2"></li><li data-i18n="about.not.3"></li><li data-i18n="about.not.4"></li></ul></div>
+  </section>
+
+  <section class="section">
+    <span class="tag" data-i18n="home.how.tag"></span>
+    <h2 data-i18n="home.how.h2"></h2>
+    <div class="steps">
+      <div class="card step"><div class="num">1</div><b data-i18n="about.how.1.t"></b><p data-i18n="about.how.1.p"></p></div>
+      <div class="card step"><div class="num">2</div><b data-i18n="about.how.2.t"></b><p data-i18n="about.how.2.p"></p></div>
+      <div class="card step"><div class="num">3</div><b data-i18n="about.how.3.t"></b><p data-i18n="about.how.3.p"></p></div>
+      <div class="card step"><div class="num">4</div><b data-i18n="about.how.4.t"></b><p data-i18n="about.how.4.p"></p></div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-top:26px">
+    <h3 data-i18n="about.priv.h"></h3>
+    <p class="muted" style="margin:0" data-i18n="about.priv.p"></p>
+  </section>
+
+  <section class="card cta">
+    <h2 data-i18n="home.cta.h2"></h2>
+    <p data-i18n="home.cta.p"></p>
+    <a class="btn light" href="test.html" data-i18n="btn.take"></a>
+  </section>
+</main>
+
+<script src="js/lang-content.js"></script>
+<script src="js/lang-questions.js"></script>
+<script src="js/data.js"></script>
+<script src="js/scoring.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/common.js"></script>
+<script>
+renderChrome('about.html');
+</script>
+</body>
+</html>
