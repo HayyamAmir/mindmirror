@@ -1,90 +1,71 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Your result · MindMirror</title>
-  <meta name="description" content="MindMirror — a short personality test with an AI-written report. Reflect · Think · Grow.">
-  <link rel="icon" type="image/png" href="img/logo-mark.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <script>try { document.documentElement.setAttribute('data-theme', JSON.parse(localStorage.getItem('mm_theme')) || 'dark'); } catch (e) {}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Result · MindMirror</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main class="fade" id="page"></main>
-
-<script src="js/lang-content.js"></script>
-<script src="js/lang-questions.js"></script>
 <script src="js/data.js"></script>
 <script src="js/scoring.js"></script>
-<script src="js/i18n.js"></script>
-<script src="js/icons.js"></script>
 <script src="js/common.js"></script>
-<script src="js/pdf.js"></script>
 <script>
 {
   renderChrome('result.html');
   const page = $('page');
-  let R = null;
   if (gate(page)) load();
-  /* language switch: redraw the same result in the new language */
-  window.onLang = () => { if (R) show(R); else if (!getSession()) gate(page); };
-
   async function load() {
     try {
       const id = qs('id');
       // A result by id, or the newest result of this user
       const r = id ? await api('/api/results/' + encodeURIComponent(id)) : (await api('/api/results/me?limit=1')).items[0];
-      if (!r) { page.innerHTML = `<div class="card empty"><h2>${t('res.none')}</h2><p class="muted">${t('res.nonep')}</p><a class="btn" href="test.html">${t('btn.take')}</a></div>`; return; }
-      R = r; show(r);
+      if (!r) { page.innerHTML = `<div class="card empty"><h2>No result yet</h2><p class="muted">Take the test to see your personality type.</p><a class="btn" href="test.html">Take the test</a></div>`; return; }
+      show(r);
     } catch (e) { showError(page, e.message); }
   }
-  const bullets = (arr) => `<ul class="bul">${[...new Set(arr)].map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
-
   function show(r) {
-    const mt = tType(r.mainType), st = r.styleType ? tType(r.styleType) : null;
-    const otroCard = r.mainType !== 'Otrovert' ? '' : `<div class="card" style="margin-top:16px"><h3>${icon('orbit', 20)} ${t('res.oth', { n: r.traitScores.otherness })}</h3><div class="tb"><i style="width:${r.traitScores.otherness}%"></i></div>
-      <p class="note" style="margin:12px 0 0">${t('res.othnote')}</p></div>`;
-    const traits = Object.keys(TRAITS).map((k) => { const x = tTrait(k), v = r.traitScores[k];
-      return `<div class="trait"><div class="lb"><span>${esc(x.lo)}</span><b>${x.icon} ${esc(x.name)} · ${v}%</b><span>${esc(x.hi)}</span></div><div class="tb"><i style="width:${Math.max(4, v)}%"></i></div></div>`; }).join('');
-    const top3 = rankStyles(r.traitScores).slice(0, 3).map(([n, v]) => { const x = tType(n);
-      return `<div><span class="ico">${x.icon}</span><span style="flex:1"><b>${esc(x.n)}</b><br><small class="muted">${esc(x.tag)}</small></span><span class="chip">+${Math.round(v)}</span></div>`; }).join('');
-    // The AI text is saved in the language the test was taken in. The built-in explanation is written again in the current language.
-    const insight = r.aiSource === 'rules' ? ruleInsight({ main: r.mainType, style: r.styleType, s: r.traitScores }, LANG) : r.aiInsight;
+    const t = TYPES[r.mainType], st = r.styleType ? TYPES[r.styleType] : null, kd = r.introvertKind ? TYPES[r.introvertKind] : null;
+    const kindLine = r.mainType !== 'Introvert' ? '' : kd
+      ? `<div class="kind">${kd.icon} ${r.introvertKind}</div>`
+      : `<div class="kind plain">A mix of all four introvert kinds</div>`;
+    const kindCard = r.mainType !== 'Introvert' ? '' : `<div class="card" style="margin-top:16px"><h3>Which kind of introvert are you?</h3>
+      <p class="note" style="margin:-6px 0 14px">Based on the STAR model (Cheek, Grimes &amp; Norem). A kind is shown only when one clearly stands out (60+ and ahead of the others).</p>
+      ${rankKinds(r.traitScores).map(([n, v]) => `<div class="trait ${n === r.introvertKind ? 'win' : ''}"><div class="lb"><span>${TYPES[n].icon} ${n}</span><b>${v}%</b></div><div class="tb"><i style="width:${Math.max(4, v)}%"></i></div></div>`).join('')}</div>`;
+    const otroCard = r.mainType !== 'Otrovert' ? '' : `<div class="card" style="margin-top:16px"><h3>🪐 Otherness score · ${r.traitScores.otherness}%</h3><div class="tb"><i style="width:${r.traitScores.otherness}%"></i></div>
+      <p class="note" style="margin:12px 0 0">Otrovert is a new idea (psychiatrist Rami Kaminski, 2025) and not yet an established type in psychology research.</p></div>`;
+    const traits = Object.entries(TRAITS).map(([k, tr]) => `<div class="trait"><div class="lb"><span>${tr.lo}</span><b>${tr.icon} ${tr.name} · ${r.traitScores[k]}%</b><span>${tr.hi}</span></div><div class="tb"><i style="width:${Math.max(4, r.traitScores[k])}%"></i></div></div>`).join('');
+    const top3 = rankStyles(r.traitScores).slice(0, 3).map(([n, v]) => `<div><span class="ico">${TYPES[n].icon}</span><span style="flex:1"><b>${n}</b><br><small class="muted">${TYPES[n].tag}</small></span><span class="chip">+${Math.round(v)}</span></div>`).join('');
     page.innerHTML = `
     <div class="res">
       <div class="card big">
-        <small class="muted">${t('res.title')}</small>
-        <div class="badge">${mt.icon}</div>
-        <h2>${esc(mt.n)}</h2>
-        <div class="style">${st ? t('res.style', { style: esc(st.n) }) + ' ' + st.icon : t('res.balanced')}</div>
-        <span class="match">${t('res.match', { n: r.match })}</span>
-        <p>${esc(mt.desc)}${st ? ' ' + esc(st.desc) : ''}</p>
-        <div class="row"><a class="btn" href="test.html">${t('res.retake')}</a><button class="btn ghost" id="pdfBtn">${icon('download', 18)} ${t('res.pdf')}</button></div>
-        <p class="note">${t('res.attempt', { n: r.attemptNo })} · ${fmtDate(r.completedAt)}</p>
+        <small class="muted">Your personality type is</small>
+        <div class="badge">${t.icon}</div>
+        <h2>${r.mainType}</h2>
+        ${kindLine}
+        <div class="style">${st ? `with a ${r.styleType} style ${st.icon}` : 'with a well-balanced style'}</div>
+        <span class="match">${r.match}% match</span>
+        <p>${t.desc}${kd ? ' ' + kd.desc : ''}${st ? ' ' + st.desc : ''}</p>
+        <div class="row"><a class="btn" href="test.html">Retake Test</a><button class="btn ghost" id="copyBtn">Copy result</button></div>
+        <p class="note">Attempt #${r.attemptNo} · ${fmtDate(r.completedAt)}</p>
       </div>
       <div>
-        <div class="card"><h3>${t('res.profile')}</h3>${traits}</div>
-        ${otroCard}
-        <div class="ai"><b>${icon('sparkles', 18)} ${t('res.ai')}</b><p>${esc(insight)}</p><div class="note">${r.aiSource === 'gemini' ? t('res.ai.gemini') : t('res.ai.rules')}</div></div>
+        <div class="card"><h3>Your trait profile</h3>${traits}</div>
+        ${kindCard}${otroCard}
+        <div class="ai">🤖 <b>AI insight:</b> ${esc(r.aiInsight)}<div class="note" style="margin-top:8px">${r.aiSource === 'gemini' ? 'Written by Google Gemini from your answers.' : 'Written by MindMirror rules (AI was not available).'}</div></div>
         <div class="two">
-          <div class="card"><h3>${icon('award', 20)} ${t('str.h')}</h3>${bullets([...mt.str, ...(st ? st.str : [])])}</div>
-          <div class="card"><h3>${icon('sprout', 20)} ${t('grow.h')}</h3>${bullets([...mt.grow, ...(st ? st.grow : [])])}</div>
+          <div class="card"><h3>💪 Strengths</h3><div class="chips">${[...t.str, ...(kd ? kd.str : []), ...(st ? st.str : [])].map((x) => `<span class="chip">${x}</span>`).join('')}</div></div>
+          <div class="card"><h3>🌱 Grow in</h3><div class="chips">${[...t.grow, ...(kd ? kd.grow : []), ...(st ? st.grow : [])].map((x) => `<span class="chip">${x}</span>`).join('')}</div></div>
         </div>
-        <div class="card" style="margin-top:16px"><h3>${t('res.top3')}</h3><div class="top3">${top3}</div></div>
+        <div class="card" style="margin-top:16px"><h3>Your top 3 styles</h3><div class="top3">${top3}</div></div>
       </div>
     </div>`;
-    $('pdfBtn').onclick = async () => {
-      const b = $('pdfBtn'), label = b.textContent; b.disabled = true; b.textContent = t('res.pdf.making');
-      try {
-        // draws the whole result page (in order) into a PDF and saves it
-        const blob = await makeReportPdf(r, (getSession() || {}).name || '');
-        await savePdf(blob, `MindMirror-${r.mainType}${r.styleType ? '-' + r.styleType.replace(/\s/g, '') : ''}-${new Date(r.completedAt).toISOString().slice(0, 10)}.pdf`);
-        toast(t('res.pdf.done'));
-      } catch (e) { if (!e || e.code !== 'declined') toast(t('res.pdf.fail')); }
-      b.disabled = false; b.textContent = label;
+    $('copyBtn').onclick = async () => {
+      try { await navigator.clipboard.writeText(`My MindMirror result: ${r.mainType}${r.styleType ? ' · ' + r.styleType : ''} (${r.match}% match)`); toast('Result copied'); }
+      catch { toast('Copy is not allowed here'); }
     };
   }
 }

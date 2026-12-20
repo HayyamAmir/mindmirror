@@ -1,60 +1,49 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Personality types · MindMirror</title>
-  <meta name="description" content="MindMirror — a short personality test with an AI-written report. Reflect · Think · Grow.">
-  <link rel="icon" type="image/png" href="img/logo-mark.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <script>try { document.documentElement.setAttribute('data-theme', JSON.parse(localStorage.getItem('mm_theme')) || 'dark'); } catch (e) {}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Personality Types · MindMirror</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main class="fade">
- 
-  <h1 data-i18n="types.h1"></h1>
-  <p class="lead" data-i18n="types.lead"></p>
+  <span class="tag">Personality Types</span>
+  <h1>19 types, in three groups</h1>
+  <p class="lead">Your result shows one <b>main type</b> (how you use your social energy) and one <b>style</b> (the trait that stands out most in you). If you are an introvert, it also shows <b>which kind of introvert</b> you are.</p>
   <div class="filters">
-    <div class="seg" id="seg"><button class="on" data-g="all" data-i18n="types.all"></button><button data-g="main" data-i18n="types.main"></button><button data-g="style" data-i18n="types.styles"></button></div>
-    <input id="search" data-i18n-ph="types.search" aria-label="Search">
+    <div class="seg" id="seg"><button class="on" data-g="all">All 19</button><button data-g="main">Main types (5)</button><button data-g="intro">Introvert kinds (4)</button><button data-g="style">Styles (10)</button></div>
+    <input id="search" placeholder="Search a type or strength…" aria-label="Search types">
   </div>
   <div class="types" id="list"></div>
 </main>
-
-<script src="js/lang-content.js"></script>
-<script src="js/lang-questions.js"></script>
 <script src="js/data.js"></script>
 <script src="js/scoring.js"></script>
-<script src="js/i18n.js"></script>
-<script src="js/icons.js"></script>
 <script src="js/common.js"></script>
 <script>
 {
   renderChrome('types.html');
   let group = 'all', list = [];
   const slug = (n) => n.replace(/\s/g, '-').toLowerCase();
-  const bullets = (arr) => `<ul class="bul">${arr.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
   function render() {
     const q = $('search').value.trim().toLowerCase();
-    const rows = list.map((d) => ({ d, x: tType(d.code) })).filter(({ d, x }) => (group === 'all' || d.group === group) &&
-      (!q || (d.code + ' ' + x.n + ' ' + x.tag + ' ' + x.desc + ' ' + x.str.join(' ')).toLowerCase().includes(q)));
-    $('list').innerHTML = rows.length ? rows.map(({ d, x }) => `
-      <div class="card" id="${slug(d.code)}">
-        <div class="thead"><span class="ico">${x.icon}</span><div><b style="font-size:18px">${esc(x.n)}</b><div class="grp">${d.group === 'main' ? t('types.g.main') : t('types.g.style', { t: tTrait(d.trait).name, p: t(d.pole === 'hi' ? 'pole.hi' : 'pole.lo') })}</div></div></div>
-        <p>${esc(x.desc)}</p>${d.emerging ? `<p class="note">${t('types.emerging')}</p>` : ''}
-        <div><h4 class="lbl">${t('str.h')}</h4>${bullets(x.str)}</div>
-        <div><h4 class="lbl">${t('grow.h')}</h4>${bullets(x.grow)}</div>
-      </div>`).join('') : `<div class="card empty">${t('types.nomatch', { q: esc(q) })}</div>`;
+    const rows = list.filter((t) => (group === 'all' || t.group === group) &&
+      (!q || (t.code + ' ' + t.tagline + ' ' + t.description + ' ' + t.strengths.join(' ')).toLowerCase().includes(q)));
+    $('list').innerHTML = rows.length ? rows.map((t) => `
+      <div class="card" id="${slug(t.code)}">
+        <div class="thead"><span class="ico">${t.icon}</span><div><b style="font-size:18px">${esc(t.code)}</b><div class="grp">${t.group === 'main' ? 'Main type · Social energy' : t.group === 'intro' ? 'Kind of introvert · STAR model' : 'Style · ' + (TRAITS[t.trait] ? TRAITS[t.trait].name : t.trait) + (t.pole === 'hi' ? ' (high)' : ' (low)')}</div></div></div>
+        <p>${esc(t.description)}</p>${t.emerging ? '<p class="note">New, emerging idea (2025) — not yet an established type in psychology research.</p>' : ''}
+        <div><div class="note" style="margin-bottom:6px">Strengths</div><div class="chips">${t.strengths.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div></div>
+        <div><div class="note" style="margin-bottom:6px">Grow in</div><div class="chips">${t.growth.map((x) => `<span class="chip">${esc(x)}</span>`).join('')}</div></div>
+      </div>`).join('') : `<div class="card empty">No type matches “${esc(q)}”.</div>`;
   }
-  window.onLang = render;
   $('seg').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; group = b.dataset.g; document.querySelectorAll('#seg button').forEach((x) => x.classList.toggle('on', x === b)); render(); };
   $('search').oninput = render;
   api('/api/types').then((data) => {            // personality_types collection
-    list = data.filter((d) => TYPES[d.code]); render();
-    if (location.hash) { const el = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (el) { el.scrollIntoView(); el.style.borderColor = 'var(--ac)'; } }
+    list = data; render();
+    if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) { el.scrollIntoView(); el.style.borderColor = 'var(--ac)'; } }
   }).catch((e) => showError($('list'), e.message));
 }
 </script>

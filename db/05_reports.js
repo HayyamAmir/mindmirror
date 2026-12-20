@@ -48,9 +48,9 @@ report('R6 Answer distribution per question (first 5 questions)', [
   { $sort: { code: 1 } }, { $limit: 5 },
 ]);
 
-report('R7 Styles among introverts', [
+report('R7 Kinds of introvert', [
   { $match: { mainType: 'Introvert' } },
-  { $group: { _id: { $ifNull: ['$styleType', 'Balanced'] }, count: { $sum: 1 } } },
+  { $group: { _id: { $ifNull: ['$introvertKind', 'Mix (no clear kind)'] }, count: { $sum: 1 } } },
   { $sort: { count: -1 } },
 ]);
 

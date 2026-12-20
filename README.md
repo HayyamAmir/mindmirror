@@ -1,123 +1,104 @@
-# MindMirror — Reflect · Think · Grow
+# MindMirror — AI Personality Test (ADBMS PBL Project)
 
-A personality test website for the **ADBMS PBL project**.
-Node.js + Express + **MongoDB** (Mongoose), with an optional Google Gemini AI insight.
+**Stack:** HTML · CSS · JavaScript · Node.js · Express · MongoDB (Mongoose) · Google Gemini
 
-- 20 questions per test: **10 core** (always asked) + **10 rotating** (picked at random with MongoDB `$sample`), mixed every time
-- 15 types: 5 main types (Introvert, Extrovert, Ambivert, Omnivert, Otrovert) + 10 styles
-- 4 languages: English (US), English (UK), Español, Italiano
-- Dark / light mode, PDF report, history, profile, admin statistics (7 aggregation reports) and question manager
+## Project ki files
 
----
+```
+mindmirror_full/
+├── public/                  ← website (har page ki alag file)
+│   ├── index.html           1. Home
+│   ├── login.html           2. Login / Sign up
+│   ├── test.html            3. Take Test (35 sawal)
+│   ├── result.html          4. Result
+│   ├── types.html           5. Personality Types (19)
+│   ├── history.html         6. My Results
+│   ├── stats.html           7. Statistics (admin)
+│   ├── admin.html           8. Manage Questions (admin)
+│   ├── css/style.css        sab pages ka design (dark + light mode)
+│   └── js/
+│       ├── data.js          traits, 19 types, 35 default sawal
+│       ├── scoring.js       result nikalne ke rules (browser aur server dono use karte hain)
+│       └── common.js        header, footer, login session, API calls, theme, back-to-top
+├── models/                  MongoDB collections (Mongoose)
+│   ├── User.js  PersonalityType.js  Question.js  Result.js
+├── routes/                  server API
+│   ├── auth.js              /api/auth   signup, login
+│   ├── content.js           /api/types, /api/questions
+│   ├── results.js           /api/results  test jama karna, history, delete
+│   └── admin.js             /api/admin    sawalon ka CRUD + reports (aggregation)
+├── lib/
+│   ├── validators.js        $jsonSchema validation (database level)
+│   ├── setup.js             pehli dafa: validation, indexes, 19 types, 35 sawal, admin account
+│   ├── auth.js              password hashing (bcrypt) + login token
+│   ├── insight.js           Gemini AI insight (key na ho to rules wala text)
+│   └── errors.js            errors ko saaf message mein badalna
+├── db/                      report ke liye scripts
+│   ├── 01_setup.js          (mongosh) collections + validation + indexes
+│   ├── 02_seed.js           (node)    sample data: 5,000 users, 50,000 results
+│   ├── 03_crud.js           (mongosh) CRUD
+│   ├── 04_queries.js        (mongosh) advanced queries AQ-1 … AQ-10
+│   ├── 05_reports.js        (mongosh) aggregation reports R1 … R7
+│   ├── 06_performance.js    (mongosh) explain(): index se pehle aur baad
+│   └── 07_tests.js          (mongosh) test cases TC-01 … TC-12
+├── server.js                server start
+├── package.json
+├── .env.example             settings ka namoona
+└── .gitignore
+```
 
-## 1. What you need (install once)
+## Chalane ka tareeqa
 
-| Program | Where to get it |
+1. **Zip extract** karein aur VS Code mein **File → Open Folder → mindmirror_full** kholein.
+2. Terminal kholein (**Terminal → New Terminal**) aur likhein:
+   ```
+   npm install
+   ```
+3. **.env banayein:** `.env.example` ko copy karke naam `.env` rakhein. Phir:
+   - `GEMINI_API_KEY=` ke aage apni key daalein.
+   - `GEMINI_MODEL=gemini-3.8-flash` rehne dein.
+   - Chahein to `ADMIN_PASSWORD` badal lein.
+4. Server chalayein:
+   ```
+   npm start
+   ```
+   Ye lines aayengi:
+   ```
+   ✅ Connected to MongoDB: mindmirror_db
+      Added 19 personality types
+      Added 35 questions
+      Created admin account: admin@mindmirror.com
+   🚀 MindMirror is running at http://localhost:5000
+   ```
+5. Browser mein **http://localhost:5000** kholein.
+   - **Sign up** karke test dein.
+   - **Admin:** `admin@mindmirror.com` / `admin123` (ya jo `.env` mein rakha ho). Is se Statistics aur Questions wale pages khulte hain.
+6. **Compass** mein `mindmirror_db` dekhein. Us mein 4 collections hongi: users, personality_types, questions, results.
+
+> Server wala terminal band na karein. Baqi commands **+** daba kar naye terminal mein chalayein.
+
+## Report ke scripts (naye terminal mein)
+
+```
+mongosh "mongodb://127.0.0.1:27017" db/01_setup.js
+node db/02_seed.js             # 50,000 results (1–2 minute). Kam chahiye: node db/02_seed.js 500
+mongosh "mongodb://127.0.0.1:27017" db/03_crud.js
+mongosh "mongodb://127.0.0.1:27017" db/04_queries.js
+mongosh "mongodb://127.0.0.1:27017" db/05_reports.js
+mongosh "mongodb://127.0.0.1:27017" db/06_performance.js
+mongosh "mongodb://127.0.0.1:27017" db/07_tests.js
+node db/02_seed.js --clear     # sample data hata dein
+```
+
+Har script ke output ka screenshot report mein lagayein. `06_performance.js` aakhir mein ek summary deta hai, us ke numbers report ke table mein likhein.
+
+## Aam masle
+
+| Masla | Hal |
 |---|---|
-| **Node.js 20 or newer** (LTS) | https://nodejs.org |
-| **MongoDB Community Server** | https://www.mongodb.com/try/download/community (tick "Install MongoDB as a Service") |
-| **MongoDB Compass** (to see the data) | comes with the server installer, or https://www.mongodb.com/products/compass |
-| **mongosh** (for the `db/` scripts) | https://www.mongodb.com/try/download/shell |
-| **VS Code** | https://code.visualstudio.com |
-
-Check in a terminal: `node -v` and `mongosh --version`.
-
-## 2. Open the project in VS Code
-
-1. Unzip `MindMirror.zip`.
-2. VS Code → **File → Open Folder…** → choose the `MindMirror` folder (the one with `server.js`).
-3. **Terminal → New Terminal**.
-
-## 3. Install the packages
-
-```bash
-npm install
-```
-
-This creates the `node_modules` folder (express, mongoose, bcryptjs, dotenv, @google/genai).
-
-## 4. Make the `.env` file
-
-Copy `.env.example` and rename the copy to **`.env`** (same folder as `server.js`).
-Change `AUTH_SECRET` to any long text. Add your Gemini key if you have one (optional).
-
-## 5. Connect the database
-
-1. Make sure MongoDB is running (Windows: it runs as a service after install; or open **Services → MongoDB Server → Start**).
-2. Open **MongoDB Compass** → connection string `mongodb://127.0.0.1:27017` → **Connect**.
-   (The same address is in `MONGODB_URI` in `.env`.)
-
-You do **not** need to create the database by hand. When the server starts the first time it creates
-`mindmirror_db` with 4 collections (`users`, `personality_types`, `questions`, `results`),
-their validation rules, all indexes, the 15 types, 33 questions (with translations) and the admin account.
-
-> Using MongoDB Atlas (cloud) instead? Put your Atlas connection string in `MONGODB_URI`, e.g.
-> `mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/mindmirror_db`
-
-## 6. Start
-
-```bash
-npm start
-```
-
-You should see `Connected to MongoDB` and `MindMirror is running at http://localhost:5000`.
-Open **http://localhost:5000** in the browser. Refresh Compass to see `mindmirror_db`.
-
-- Admin login: `admin@mindmirror.com` / `admin123` (from `.env`)
-- `npm run dev` restarts the server automatically when you save a file.
-
-## 7. Database scripts (for the report / viva)
-
-Run from the project folder:
-
-| Command | What it shows |
-|---|---|
-| `mongosh "mongodb://127.0.0.1:27017" db/01_setup.js` | creates collections, `$jsonSchema` validation, indexes |
-| `npm run seed:small` (or `npm run seed`) | adds 500 (or 5,000) sample users × 10 tests |
-| `mongosh "mongodb://127.0.0.1:27017" db/03_crud.js` | Create / Read / Update / Delete |
-| `mongosh "mongodb://127.0.0.1:27017" db/04_queries.js` | advanced queries ($lookup, $expr, $elemMatch, text search…) |
-| `mongosh "mongodb://127.0.0.1:27017" db/05_reports.js` | aggregation pipelines R1–R7 |
-| `mongosh "mongodb://127.0.0.1:27017" db/06_performance.js` | `explain()` — COLLSCAN vs IXSCAN |
-| `mongosh "mongodb://127.0.0.1:27017" db/07_tests.js` | test cases TC-01 … TC-12 |
-| `npm run seed:clear` | removes the sample data again |
-
-## 8. Folder structure
-
-```
-MindMirror/
-├─ server.js            Express server (starts everything)
-├─ .env.example         settings template → copy to .env
-├─ models/              Mongoose schemas: User, PersonalityType, Question, Result
-├─ routes/              API: auth, content (types + questions), results, admin
-├─ lib/                 validators ($jsonSchema), setup (seed), auth (bcrypt + token), insight (Gemini), errors
-├─ db/                  mongosh / node scripts 01–07
-└─ public/              the website
-   ├─ *.html            10 pages: index, about, login, test, result, types, history, profile, stats, admin
-   ├─ css/style.css
-   ├─ img/logo-mark.png
-   └─ js/               data, scoring, i18n (4 languages), icons, common, pdf, lang-content, lang-questions
-```
-
-## API
-
-| Method | Route | |
-|---|---|---|
-| POST | `/api/auth/signup`, `/api/auth/login` | account |
-| GET / PATCH | `/api/auth/me` | my account / change name |
-| PATCH | `/api/auth/password` | change password |
-| GET | `/api/types` | 15 types |
-| GET | `/api/questions` | a new 20-question test |
-| POST | `/api/results` | submit answers → result |
-| GET | `/api/results/me?limit&skip` | my history |
-| GET / DELETE | `/api/results/:id` | one result |
-| GET | `/api/admin/reports` | statistics (admin) |
-| GET / POST / PUT / DELETE | `/api/admin/questions[/:code]`, PATCH `/:code/toggle` | question manager (admin) |
-
-## Problems?
-
-- **`Could not connect to MongoDB`** → MongoDB is not running, or `MONGODB_URI` is wrong.
-- **`npm` is not recognized** → install Node.js and reopen VS Code.
-- **Port 5000 in use** → change `PORT=5001` in `.env`.
-- **AI text says "built-in rules"** → no Gemini key, or the AI was busy. The result is still saved.
-
-MindMirror is for self-discovery only — it is not a medical or clinical test.
+| `ECONNREFUSED 127.0.0.1:27017` | MongoDB band hai. Services kholein → MongoDB Server → Start |
+| `Cannot find module` | `npm install` dobara chalayein |
+| `EADDRINUSE :5000` | Server pehle se chal raha hai, ya `.env` mein `PORT=5001` kar dein |
+| Result mein "Written by MindMirror rules" | Gemini key nahi lagi, ya AI busy tha. Result phir bhi save hota hai |
+| `mongosh` not recognized | MongoDB Shell install karein |
+| Pages mein "Cannot reach the server" | Terminal mein `npm start` chal raha hona chahiye. Page **localhost:5000** se kholein |

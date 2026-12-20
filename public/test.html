@@ -1,30 +1,25 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Take the test · MindMirror</title>
-  <meta name="description" content="MindMirror — a short personality test with an AI-written report. Reflect · Think · Grow.">
-  <link rel="icon" type="image/png" href="img/logo-mark.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <script>try { document.documentElement.setAttribute('data-theme', JSON.parse(localStorage.getItem('mm_theme')) || 'dark'); } catch (e) {}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Take the Test · MindMirror</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main class="fade">
   <section id="intro" class="qwrap">
-    
-    <h1 data-i18n="test.h1"></h1>
-    <p class="lead" data-i18n="test.lead"></p>
+    <span class="tag">Personality Test</span>
+    <h1>Before you start</h1>
+    <p class="lead">Answer honestly — there are no right or wrong answers. Choose what you usually do, not what you think is best.</p>
     <div class="intro-grid">
-      <div class="card"><b id="qTotal"></b><p class="note" data-i18n="test.c1n"></p></div>
-      <div class="card"><b id="qTime"></b><p class="note" data-i18n="test.c2n"></p></div>
-      <div class="card"><b data-i18n="test.c3"></b><p class="note" data-i18n="test.c3n"></p></div>
+      <div class="card"><b id="qTotal">24 questions</b><p class="note">Agree / disagree and situation questions</p></div>
+      <div class="card"><b id="qTime">About 6 minutes</b><p class="note">Go back any time to change an answer</p></div>
+      <div class="card"><b>Keyboard friendly</b><p class="note">Press 1–5 to answer, Enter for next</p></div>
     </div>
-    <button class="btn" id="startBtn" disabled></button>
-    <p class="note" style="margin-top:14px" data-i18n="test.keys"></p>
+    <button class="btn" id="startBtn" disabled>Loading questions…</button>
   </section>
 
   <section id="quiz" class="qwrap" hidden>
@@ -35,62 +30,48 @@
       <div class="q" id="qText"></div>
       <div class="opts" id="qOpts"></div>
     </div>
-    <div class="qnav"><button class="btn ghost" id="backBtn" data-i18n="test.back"></button><button class="btn" id="nextBtn" disabled></button></div>
+    <div class="qnav"><button class="btn ghost" id="backBtn">← Back</button><button class="btn" id="nextBtn" disabled>Next →</button></div>
   </section>
 
   <section id="working" class="qwrap" hidden>
-    <div class="card empty"><div class="badge"><img class="logo-mark pulse" src="img/logo-mark.png" width="72" height="72" alt=""></div><h2 data-i18n="test.working"></h2><p class="muted" data-i18n="test.workingp"></p></div>
+    <div class="card empty"><div class="badge" style="font-size:44px">🪞</div><h2>Reading your answers…</h2><p class="muted">Calculating your 6 trait scores and writing your AI insight.</p></div>
   </section>
 </main>
-
-<script src="js/lang-content.js"></script>
-<script src="js/lang-questions.js"></script>
 <script src="js/data.js"></script>
 <script src="js/scoring.js"></script>
-<script src="js/i18n.js"></script>
-<script src="js/icons.js"></script>
 <script src="js/common.js"></script>
 <script>
 {
   renderChrome('test.html');
   const main = document.querySelector('main');
-  let Q = [], idx = 0; const answers = [];       // answers[i] = chosen option index of Q[i]
+  let Q = [], idx = 0; const answers = [];
   const ok = gate(main);
   if (ok) load();
 
-  function fillIntro() {
-    if (!Q.length) { $('startBtn').textContent = t('test.loading'); return; }
-    $('qTotal').textContent = t('test.c1', { n: Q.length });
-    $('qTime').textContent = t('test.c2', { n: Math.max(2, Math.round(Q.length * 15 / 60)) });
-    $('startBtn').textContent = t('test.start');
-  }
   async function load() {
-    fillIntro();
     try {
-      // GET /api/questions → 10 core questions + 10 random ones from the pool, mixed (a new set for every test)
-      Q = await api('/api/questions');
-      fillIntro(); $('startBtn').disabled = false;
+      Q = await api('/api/questions');            // active questions from MongoDB, sorted by order
+      $('qTotal').textContent = Q.length + ' questions';
+      $('qTime').textContent = 'About ' + Math.max(2, Math.round(Q.length * 10 / 60)) + ' minutes';
+      $('startBtn').disabled = false; $('startBtn').textContent = 'Start the Test →';
     } catch (e) { showError(main, e.message); }
   }
   function render() {
-    const q = Q[idx], tr = tTrait(q.trait);
-    $('qCount').innerHTML = t('test.q', { i: `<b style="color:var(--tx)">${idx + 1}</b>`, n: Q.length });
+    const q = Q[idx], t = SCALES[q.trait] || { icon: '❔', name: q.trait };
+    $('qCount').innerHTML = `Question <b style="color:var(--tx)">${idx + 1}</b> of ${Q.length}`;
     const pct = Math.round(idx / Q.length * 100);
-    $('qPct').textContent = t('test.done', { p: pct }); $('qBar').style.width = pct + '%';
-    $('qTrait').innerHTML = tr.icon + ' ' + esc(tr.name);
-    $('qText').textContent = qText(q);
-    $('qOpts').innerHTML = q.options.map((o, k) => `<button class="opt${answers[idx] === k ? ' sel' : ''}" data-k="${k}"><i></i><span>${esc(qOptLabel(q, k))}</span><kbd>${k + 1}</kbd></button>`).join('');
+    $('qPct').textContent = pct + '% done'; $('qBar').style.width = pct + '%';
+    $('qTrait').textContent = t.icon + ' ' + t.name;
+    $('qText').textContent = q.text;
+    $('qOpts').innerHTML = q.options.map((o, k) => `<button class="opt${answers[idx] === k ? ' sel' : ''}" data-k="${k}"><i></i>${esc(o.label)}<kbd>${k + 1}</kbd></button>`).join('');
     $('backBtn').style.visibility = idx ? 'visible' : 'hidden';
     $('nextBtn').disabled = answers[idx] === undefined;
-    $('nextBtn').textContent = idx === Q.length - 1 ? t('test.see') : t('test.next');
+    $('nextBtn').textContent = idx === Q.length - 1 ? 'See my result →' : 'Next →';
   }
   function choose(k) {
     answers[idx] = k; render();
     setTimeout(() => { if (idx < Q.length - 1 && answers[idx] !== undefined) { idx++; render(); } }, 260);
   }
-  /* language switch: keep the same questions and answers, only redraw the texts */
-  window.onLang = () => { fillIntro(); if (!$('quiz').hidden) render(); };
-
   if (ok) {
     $('startBtn').onclick = () => { $('intro').hidden = true; $('quiz').hidden = false; render(); window.scrollTo(0, 0); };
     $('qOpts').onclick = (e) => { const b = e.target.closest('.opt'); if (b) choose(+b.dataset.k); };
@@ -104,12 +85,12 @@
   }
 
   async function finish() {
-    if (answers.length !== Q.length || answers.some((a) => a === undefined)) return toast(t('test.answerall'));
+    if (answers.length !== Q.length || answers.some((a) => a === undefined)) return toast('Please answer every question.');
     $('quiz').hidden = true; $('working').hidden = false;
     try {
-      // The server checks the answers, calculates the scores, asks Gemini (in the chosen language) and saves the result in MongoDB
-      const r = await api('/api/results', { method: 'POST', body: JSON.stringify({ lang: LANG, answers: Q.map((q, i) => ({ code: q.code, choice: answers[i] })) }) });
-      go('result.html?id=' + r._id);
+      // The server checks the answers, calculates the scores, asks Gemini, and saves the result in MongoDB
+      const r = await api('/api/results', { method: 'POST', body: JSON.stringify({ answers: Q.map((q, i) => ({ code: q.code, choice: answers[i] })) }) });
+      location.href = 'result.html?id=' + r._id;
     } catch (e) { $('working').hidden = true; $('quiz').hidden = false; toast(e.message); }
   }
 }

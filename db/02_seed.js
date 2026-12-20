@@ -13,7 +13,7 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const Question = require('../models/Question');
 const Result = require('../models/Result');
-const { scoreAnswers, judge, ruleInsight, pickTest } = require('../public/js/scoring.js');
+const { scoreAnswers, judge, ruleInsight } = require('../public/js/scoring.js');
 const { SCALES } = require('../public/js/data.js');
 
 const URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/mindmirror_db';
@@ -47,19 +47,18 @@ async function main() {
     for (const user of users) {
       const bias = {}; Object.keys(SCALES).forEach((k) => (bias[k] = rnd()));
       for (let a = 1; a <= PER_USER; a++) {
-        const qs = pickTest(questions, rnd);                            // 10 core + 10 random, like a real test
-        const choices = qs.map((q) => {
+        const choices = questions.map((q) => {
           const n = q.options.length;
           let k = Math.round((bias[q.trait] * 0.75 + rnd() * 0.25) * (n - 1));
           if (q.reverse) k = n - 1 - k;
           return Math.max(0, Math.min(n - 1, k));
         });
-        const sc = scoreAnswers(qs, choices), j = judge(sc);
+        const sc = scoreAnswers(questions, choices), j = judge(sc);
         results.push({
           userId: user._id, attemptNo: a,
-          answers: qs.map((q, i) => ({ questionId: q._id, code: q.code, choice: choices[i], score: q.options[choices[i]].score })),
-          traitScores: sc.s, mainType: j.main, styleType: j.style, match: j.match, lang: 'en',
-          aiInsight: ruleInsight({ ...j, s: sc.s }, 'en'), aiSource: 'rules',
+          answers: questions.map((q, i) => ({ questionId: q._id, code: q.code, choice: choices[i], score: q.options[choices[i]].score })),
+          traitScores: sc.s, mainType: j.main, introvertKind: j.introKind, styleType: j.style, match: j.match,
+          aiInsight: ruleInsight({ ...j, s: sc.s }), aiSource: 'rules',
           completedAt: new Date(start + rnd() * 30 * 864e5),
         });
       }

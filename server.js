@@ -9,13 +9,10 @@ const mongoose = require('mongoose');
 const { setupDatabase } = require('./lib/setup');
 const { aiReady, MODEL } = require('./lib/insight');
 
-mongoose.set('autoCreate', false);                                         // collections are created with their validators in lib/setup.js
-
 const PORT = process.env.PORT || 5000;
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/mindmirror_db';
 
 const app = express();
-app.disable('x-powered-by');
 app.use(express.json({ limit: '200kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 

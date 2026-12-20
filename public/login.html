@@ -1,84 +1,61 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Log in · MindMirror</title>
-  <meta name="description" content="MindMirror — a short personality test with an AI-written report. Reflect · Think · Grow.">
-  <link rel="icon" type="image/png" href="img/logo-mark.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
-  <script>try { document.documentElement.setAttribute('data-theme', JSON.parse(localStorage.getItem('mm_theme')) || 'dark'); } catch (e) {}</script>
-<style>
-.mm-password{position:relative;display:flex;align-items:center}.mm-password input{width:100%;padding-right:68px}.mm-eye{position:absolute;right:8px;border:0;background:transparent;color:#a78bfa;cursor:pointer;padding:7px;font:inherit;font-size:12px;font-weight:600}.mm-google{display:flex;justify-content:center;margin-top:14px;min-height:42px}.mm-auth-msg{font-size:13px;margin-top:10px;color:var(--muted,#aaa)}
-</style>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in · MindMirror</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <main class="fade">
   <div class="auth">
     <div>
       <div id="bigLogo"></div>
-      <h1 data-i18n="login.h1"></h1>
-      
-     <ul class="login-points">
-  <li data-i18n="login.chip1"></li>
-  <li data-i18n="login.chip2"></li>
-  <li data-i18n="login.chip3"></li>
-</ul>
+      <h1>Welcome to MindMirror</h1>
+      <p class="lead">Log in to save your results, see your history and track how your personality changes over time.</p>
+      <div class="chips" style="margin-top:18px"><span class="chip">🔒 Passwords are hashed (bcrypt)</span><span class="chip">📁 Results saved in MongoDB</span><span class="chip">🤖 AI insight</span></div>
     </div>
     <div class="card">
       <div class="tabs" role="tablist">
-        <button class="on" data-tab="login" role="tab" data-i18n="login"></button>
-        <button data-tab="signup" role="tab" data-i18n="signup"></button>
+        <button class="on" data-tab="login" role="tab">Log in</button>
+        <button data-tab="signup" role="tab">Sign up</button>
       </div>
 
       <form id="loginForm" novalidate>
-        <label for="lEmail" data-i18n="f.email"></label>
-        <input id="lEmail" type="email" placeholder="you@example.com" autocomplete="email" dir="ltr">
-        <label for="lPass" data-i18n="f.password"></label>
-        <div class="mm-password"><input id="lPass" type="password" data-i18n-ph="ph.pass" autocomplete="current-password" dir="ltr"><button type="button" class="mm-eye" data-toggle="lPass" aria-label="Show password">Show</button></div>
-        <div style="text-align:right;margin-top:8px"><a href="#" id="forgotLink">Forgot password?</a></div>
+        <label for="lEmail">Email</label>
+        <input id="lEmail" type="email" placeholder="you@example.com" autocomplete="email">
+        <label for="lPass">Password</label>
+        <input id="lPass" type="password" placeholder="At least 6 characters" autocomplete="current-password">
         <div class="err" id="lErr"></div>
-        <div id="googleLogin" class="mm-google"></div>
-        <button class="btn" style="width:100%;margin-top:16px" data-i18n="login"></button>
+        <button class="btn" style="width:100%;margin-top:16px">Log in</button>
       </form>
 
       <form id="signupForm" novalidate hidden>
-        <label for="sName" data-i18n="f.name"></label>
-        <input id="sName" data-i18n-ph="ph.name" autocomplete="name">
-        <label for="sEmail" data-i18n="f.email"></label>
-        <input id="sEmail" type="email" placeholder="you@example.com" autocomplete="email" dir="ltr">
+        <label for="sName">Full name</label>
+        <input id="sName" placeholder="e.g. Haram Atif" autocomplete="name">
+        <label for="sEmail">Email</label>
+        <input id="sEmail" type="email" placeholder="you@example.com" autocomplete="email">
         <div class="grid2">
-          <div><label for="sPass" data-i18n="f.password"></label><div class="mm-password"><input id="sPass" type="password" autocomplete="new-password" dir="ltr"><button type="button" class="mm-eye" data-toggle="sPass" aria-label="Show password">Show</button></div></div>
-          <div><label for="sPass2" data-i18n="f.confirm"></label><div class="mm-password"><input id="sPass2" type="password" autocomplete="new-password" dir="ltr"><button type="button" class="mm-eye" data-toggle="sPass2" aria-label="Show password">Show</button></div></div>
+          <div><label for="sPass">Password</label><input id="sPass" type="password" autocomplete="new-password"></div>
+          <div><label for="sPass2">Confirm password</label><input id="sPass2" type="password" autocomplete="new-password"></div>
         </div>
         <div class="err" id="sErr"></div>
-        <div id="googleSignup" class="mm-google"></div>
-        <button class="btn" style="width:100%;margin-top:16px" data-i18n="btn.create"></button>
+        <button class="btn" style="width:100%;margin-top:16px">Create account</button>
       </form>
 
-      
+      <p class="note" style="margin-top:16px">Admin? Log in with the admin email and password from the <b>.env</b> file.</p>
     </div>
   </div>
 </main>
-<div id="forgotModal" hidden style="position:fixed;inset:0;background:#0009;z-index:9999;display:none;align-items:center;justify-content:center;padding:20px">
- <div class="card" style="width:min(100%,420px);padding:24px"><h2>Forgot password?</h2><p>Enter your account email. We will send you a secure reset link.</p><label for="forgotEmail">Email</label><input id="forgotEmail" type="email" placeholder="you@example.com"><div id="forgotMsg" class="mm-auth-msg" aria-live="polite"></div><div style="display:flex;gap:10px;margin-top:16px"><button class="btn" id="sendReset" type="button">Send reset link</button><button class="btn" id="closeForgot" type="button">Close</button></div></div>
-</div>
-<script src="js/auth-config.js"></script>
-<script src="js/lang-content.js"></script>
-<script src="js/lang-questions.js"></script>
 <script src="js/data.js"></script>
 <script src="js/scoring.js"></script>
-<script src="js/i18n.js"></script>
-<script src="js/icons.js"></script>
 <script src="js/common.js"></script>
 <script>
 {
   renderChrome('login.html');
-  $('bigLogo').innerHTML = `<span class="brand brand-xl">${logoHTML(88)}</span>`;
+  $('bigLogo').innerHTML = logoSVG(84);
   const emailOk = (e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e);
   const tabs = document.querySelectorAll('.tabs button');
   tabs.forEach((b) => b.onclick = () => {
@@ -86,16 +63,15 @@
     $('loginForm').hidden = b.dataset.tab !== 'login';
     $('signupForm').hidden = b.dataset.tab !== 'signup';
   });
-  if (qs('tab') === 'signup') tabs[1].click();
- const done = ({ token, user }) => { setSession(token, user); go(user.role === 'admin' ? 'dashboard.html' : 'index.html'); };
-  const busy = (form, on) => { const b = form.querySelector('button.btn'); b.disabled = on; b.dataset.t = b.dataset.t || b.textContent; b.textContent = on ? t('wait') : b.dataset.t; };
+  const done = ({ token, user }) => { setSession(token, user); location.href = user.role === 'admin' ? 'stats.html' : 'test.html'; };
+  const busy = (form, on) => { const b = form.querySelector('button.btn'); b.disabled = on; b.dataset.t = b.dataset.t || b.textContent; b.textContent = on ? 'Please wait…' : b.dataset.t; };
 
   $('loginForm').onsubmit = async (e) => {
     e.preventDefault();
     const email = $('lEmail').value.trim().toLowerCase(), password = $('lPass').value;
     $('lErr').textContent = '';
-    if (!emailOk(email)) return ($('lErr').textContent = t('err.email'));
-    if (password.length < 8) return ($('lErr').textContent = t('err.pass8'));
+    if (!emailOk(email)) return ($('lErr').textContent = 'Please enter a valid email address.');
+    if (password.length < 6) return ($('lErr').textContent = 'Password must be at least 6 characters.');
     busy(e.target, true);
     try { done(await api('/api/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) })); }
     catch (err) { $('lErr').textContent = err.message; busy(e.target, false); }
@@ -106,48 +82,14 @@
     const name = $('sName').value.trim(), email = $('sEmail').value.trim().toLowerCase(), p1 = $('sPass').value, p2 = $('sPass2').value;
     const err = (m) => ($('sErr').textContent = m);
     err('');
-    if (name.length < 2) return err(t('err.name'));
-    if (!emailOk(email)) return err(t('err.email'));
-    if (p1.length < 8) return err(t('err.pass8'));
-    if (p1 !== p2) return err(t('err.match'));
+    if (name.length < 2) return err('Name must have at least 2 characters.');
+    if (!emailOk(email)) return err('Please enter a valid email address.');
+    if (p1.length < 6) return err('Password must be at least 6 characters.');
+    if (p1 !== p2) return err('Passwords do not match.');
     busy(e.target, true);
     try { done(await api('/api/auth/signup', { method: 'POST', body: JSON.stringify({ name, email, password: p1 }) })); }
     catch (er) { err(er.message); busy(e.target, false); }
   };
-
-  // Accessible password visibility controls
-  document.querySelectorAll('[data-toggle]').forEach((btn) => btn.addEventListener('click', () => {
-    const input = $(btn.dataset.toggle); const show = input.type === 'password';
-    input.type = show ? 'text' : 'password'; btn.textContent = show ? 'Hide' : 'Show';
-    btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
-  }));
-
-  // Forgot-password dialog and API
-  const modal = $('forgotModal');
-  $('forgotLink').onclick = (e) => { e.preventDefault(); $('forgotEmail').value = $('lEmail').value.trim(); $('forgotMsg').textContent = ''; modal.hidden = false; modal.style.display = 'flex'; };
-  $('closeForgot').onclick = () => { modal.hidden = true; modal.style.display = 'none'; };
-  $('sendReset').onclick = async () => {
-    const email = $('forgotEmail').value.trim().toLowerCase();
-    $('forgotMsg').textContent = '';
-    if (!emailOk(email)) { $('forgotMsg').textContent = 'Please enter a valid email address.'; return; }
-    $('sendReset').disabled = true;
-    try { const r = await api('/api/auth/forgot-password', { method:'POST', body:JSON.stringify({email}) }); $('forgotMsg').textContent = r.message || 'If the account exists, a reset email has been sent.'; }
-    catch (err) { $('forgotMsg').textContent = err.message; }
-    finally { $('sendReset').disabled = false; }
-  };
-
-  // Google Identity Services — verified on the server before a session is created.
-  function renderGoogleButtons() {
-    const clientId = window.MM_GOOGLE_CLIENT_ID;
-    if (!clientId || !window.google || !google.accounts || !google.accounts.id) return;
-    google.accounts.id.initialize({ client_id: clientId, callback: async (response) => {
-      try { const result = await api('/api/auth/google', {method:'POST', body:JSON.stringify({credential:response.credential})}); done(result); }
-      catch (err) { const target = $('loginForm').hidden ? $('sErr') : $('lErr'); target.textContent = err.message; }
-    }});
-    ['googleLogin','googleSignup'].forEach(id => { const el = $(id); if (el) { el.innerHTML=''; google.accounts.id.renderButton(el,{theme:'outline',size:'large',shape:'pill',text:'continue_with',width:280}); }});
-  }
-  window.addEventListener('load', () => setTimeout(renderGoogleButtons, 500));
-
 }
 </script>
 </body>
