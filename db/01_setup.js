@@ -37,6 +37,9 @@ const validators = {
             "null"
           ]
         },
+        "passwordSet": {
+          "bsonType": "bool"
+        },
         "resetPasswordToken": {
           "bsonType": [
             "string",

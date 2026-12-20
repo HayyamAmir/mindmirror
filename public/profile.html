@@ -26,7 +26,7 @@
       <div class="err" id="nErr"></div>
       <button class="btn" style="margin-top:16px" data-i18n="prof.save"></button>
     </form>
-    <form class="card" id="pwForm" novalidate>
+    <form class="card" id="pwForm" novalidate hidden>
       <h3 data-i18n="prof.pw.h"></h3>
       <label for="pCur" data-i18n="prof.pw.cur"></label><input id="pCur" type="password" autocomplete="current-password" dir="ltr">
       <label for="pNew" data-i18n="prof.pw.new"></label><input id="pNew" type="password" data-i18n-ph="ph.pass" autocomplete="new-password" minlength="8" dir="ltr">
@@ -78,7 +78,8 @@
         : `<div class="card empty"><h2>${t('hist.empty')}</h2><p class="muted">${t('hist.emptyp')}</p></div>`;
       $('pName').value = me.name;
       $('delForm').hidden = adm;                                 // admins cannot delete themselves here
-      $('delPwWrap').hidden = !!me.google;                       // Google accounts have no password to type
+      $('pwForm').hidden = !me.hasPassword;                      // signed in with Google: no password to change
+      $('delPwWrap').hidden = !me.hasPassword;                   // Google accounts have no password to type
     }
     async function load() {
       try {

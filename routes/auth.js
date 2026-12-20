@@ -9,7 +9,10 @@ const { makeToken, requireAuth, hashPassword, checkPassword, IS_PROD, WEAK_ADMIN
 const { wrap } = require('../lib/errors');
 const { loginLimit, signupLimit, forgotLimit, resetLimit, passwordLimit } = require('../lib/rateLimit');
 
-const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email, role: u.role, createdAt: u.createdAt, google: !!u.googleId });
+// Does this account have a password the user knows? Google-only accounts do not.
+// (older documents have no passwordSet field: then an account without googleId has a password)
+const hasPassword = (u) => (typeof u.passwordSet === 'boolean' ? u.passwordSet : !u.googleId);
+const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email, role: u.role, createdAt: u.createdAt, google: !!u.googleId, hasPassword: hasPassword(u) });
 const googleClient = new OAuth2Client();
 const appUrl = (process.env.APP_URL || `http://localhost:${process.env.PORT || 5000}`).replace(/\/$/, '');
 
@@ -30,7 +33,7 @@ router.post('/signup', signupLimit, wrap(async (req, res) => {
   if (cleanName.length < 2 || cleanName.length > 60) return res.status(400).json({ error: 'Name must be 2–60 characters.' });
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cleanEmail)) return res.status(400).json({ error: 'Please enter a valid email address.' });
   if (typeof password !== 'string' || password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
-  const user = await User.create({ name: cleanName, email: cleanEmail, passwordHash: await hashPassword(password), role: 'user' });
+  const user = await User.create({ name: cleanName, email: cleanEmail, passwordHash: await hashPassword(password), passwordSet: true, role: 'user' });
   res.status(201).json({ token: makeToken(user), user: publicUser(user) });
 }));
 
@@ -59,7 +62,7 @@ router.post('/google', loginLimit, wrap(async (req, res) => {
     if (user.googleId && user.googleId !== p.sub) return res.status(409).json({ error: 'This email is already linked to another Google account.' });
     if (!user.googleId) { user.googleId = p.sub; await user.save(); }
   } else {
-    user = await User.create({ name: String(p.name || email.split('@')[0]).slice(0, 60), email, googleId: p.sub, passwordHash: await hashPassword(crypto.randomBytes(32).toString('hex')), role: 'user' });
+    user = await User.create({ name: String(p.name || email.split('@')[0]).slice(0, 60), email, googleId: p.sub, passwordHash: await hashPassword(crypto.randomBytes(32).toString('hex')), passwordSet: false, role: 'user' });
   }
   res.json({ token: makeToken(user), user: publicUser(user) });
 }));
@@ -102,7 +105,7 @@ router.post('/reset-password', resetLimit, wrap(async (req, res) => {
   const user = await User.findOne({ resetPasswordToken: hashed, resetPasswordExpires: { $gt: new Date() } }).select('+resetPasswordToken +resetPasswordExpires');
   if (!user) return res.status(400).json({ error: 'This reset link is invalid or expired. Please request a new one.' });
   if (user.role === 'admin' && isWeakAdminPassword(password)) return res.status(400).json({ error: 'Admin password must be at least 10 characters and not an easy one like admin123.' });
-  user.passwordHash = await hashPassword(password);
+  user.passwordHash = await hashPassword(password); user.passwordSet = true;    // a Google user who resets now has a real password too
   user.resetPasswordToken = null; user.resetPasswordExpires = null;
   await user.save();
   res.json({ ok: true, message: 'Your password has been reset. You can now log in.' });
@@ -124,6 +127,7 @@ router.patch('/password', requireAuth, passwordLimit, wrap(async (req, res) => {
   const { current, password } = req.body || {};
   const user = await User.findById(req.user.id);
   if (!user) return res.status(401).json({ error: 'Please log in again.' });
+  if (!hasPassword(user)) return res.status(400).json({ error: 'You signed in with Google, so this account has no password to change.' });
   if (!user.passwordHash || !(await checkPassword(String(current || ''), user.passwordHash))) return res.status(400).json({ error: 'Your current password is wrong. Use Forgot Password if you do not know it.' });
   if (typeof password !== 'string' || password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
   if (user.role === 'admin' && isWeakAdminPassword(password)) return res.status(400).json({ error: 'Admin password must be at least 10 characters and not an easy one like admin123.' });
@@ -137,8 +141,8 @@ router.delete('/me', requireAuth, passwordLimit, wrap(async (req, res) => {
   if (!user) return res.status(401).json({ error: 'Please log in again.' });
   if (user.role === 'admin') return res.status(403).json({ error: 'Admin accounts cannot be deleted from the profile page.' });
   if (confirm !== 'DELETE') return res.status(400).json({ error: 'Type DELETE to confirm.' });
-  // Google accounts have a random password nobody knows, so they confirm with DELETE only
-  if (!user.googleId && !(await checkPassword(String(password || ''), user.passwordHash))) return res.status(400).json({ error: 'Your password is wrong.' });
+  // Google-only accounts have a random password nobody knows, so they confirm with DELETE only
+  if (hasPassword(user) && !(await checkPassword(String(password || ''), user.passwordHash))) return res.status(400).json({ error: 'Your password is wrong.' });
   const out = await Result.deleteMany({ userId: user._id });          // results first, so a failure never leaves orphans
   await User.deleteOne({ _id: user._id });
   res.json({ deleted: true, results: out.deletedCount });
