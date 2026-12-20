@@ -3,30 +3,31 @@ const router = require('express').Router();
 const mongoose = require('mongoose');
 const Question = require('../models/Question');
 const Result = require('../models/Result');
-const { requireAuth } = require('../lib/auth');
+const { requireAuth, readSigned } = require('../lib/auth');
+const { submitLimit } = require('../lib/rateLimit');
 const { wrap } = require('../lib/errors');
 const { scoreAnswers, judge } = require('../public/js/scoring.js');
-const { TEST } = require('../public/js/data.js');
 const { makeInsight } = require('../lib/insight');
 
 const LANGS = ['en', 'gb', 'es', 'it'];
 
-// Submit answers: { lang, answers: [{ code, choice }] }
-router.post('/', requireAuth, wrap(async (req, res) => {
+// Submit answers: { lang, testToken, answers: [{ code, choice }] }
+router.post('/', requireAuth, submitLimit, wrap(async (req, res) => {
   const sent = Array.isArray(req.body && req.body.answers) ? req.body.answers : null;
   if (!sent) return res.status(400).json({ error: 'Answers are missing.' });
   const lang = LANGS.includes(req.body.lang) ? req.body.lang : 'en';
 
   const codes = sent.map((a) => String(a && a.code));
   if (new Set(codes).size !== codes.length) return res.status(400).json({ error: 'Each question can be answered only once.' });   // duplicate answer check
-  if (sent.length < TEST.size) return res.status(400).json({ error: `Please answer all ${TEST.size} questions.` });
+  // the answers must match the questions the server gave out for this test (signed test token)
+  const test = readSigned(req.body.testToken);
+  if (!test || !Array.isArray(test.q)) return res.status(400).json({ error: 'This test has expired. Please start the test again.' });
+  if (sent.length !== test.q.length || !test.q.every((c) => codes.includes(c))) return res.status(400).json({ error: `Please answer all ${test.q.length} questions of this test.` });
 
   const found = await Question.find({ code: { $in: codes }, active: true }).lean();
   const byCode = Object.fromEntries(found.map((q) => [q.code, q]));
   const questions = codes.map((c) => byCode[c]);
   if (questions.some((q) => !q)) return res.status(400).json({ error: 'Unknown question in the answers. Please start the test again.' });
-  const core = await Question.find({ active: true, pool: 'core' }, { code: 1 }).lean();
-  if (!core.every((q) => codes.includes(q.code))) return res.status(400).json({ error: 'Please answer all questions of the test.' });
 
   const choices = sent.map((a) => a.choice);
   for (let i = 0; i < questions.length; i++) {
@@ -37,12 +38,8 @@ router.post('/', requireAuth, wrap(async (req, res) => {
   const sc = scoreAnswers(questions, choices);
   const j = judge(sc);
   const ai = await makeInsight({ ...j, s: sc.s }, lang);
-  const last = await Result.findOne({ userId: req.user.id }, { attemptNo: 1 }).sort({ attemptNo: -1 }).lean();
-  const attemptNo = (last ? last.attemptNo : 0) + 1;                // unique index { userId, attemptNo } blocks duplicates
-
-  const doc = await Result.create({
+  const data = {
     userId: req.user.id,
-    attemptNo,
     answers: questions.map((q, i) => ({ questionId: q._id, code: q.code, choice: choices[i], score: q.options[choices[i]].score })),
     traitScores: sc.s,
     mainType: j.main,
@@ -52,8 +49,18 @@ router.post('/', requireAuth, wrap(async (req, res) => {
     aiInsight: ai.text,
     aiSource: ai.source,
     completedAt: new Date(),
-  });
-  res.status(201).json(doc);
+  };
+  // attemptNo = last + 1. The unique index { userId, attemptNo } blocks duplicates; if two submits race, try the next number.
+  for (let tries = 0; ; tries++) {
+    const last = await Result.findOne({ userId: req.user.id }, { attemptNo: 1 }).sort({ attemptNo: -1 }).lean();
+    try {
+      const doc = await Result.create({ ...data, attemptNo: (last ? last.attemptNo : 0) + 1 });
+      return res.status(201).json(doc);
+    } catch (e) {
+      if (e && e.code === 11000 && tries < 3) continue;
+      throw e;
+    }
+  }
 }));
 
 // My history (newest first) with pagination + a small summary

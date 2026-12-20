@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
+    "test": "node --test",
     "seed": "node db/02_seed.js",
     "seed:small": "node db/02_seed.js 500",
     "seed:clear": "node db/02_seed.js --clear"

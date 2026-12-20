@@ -3,6 +3,7 @@ const router = require('express').Router();
 const PersonalityType = require('../models/PersonalityType');
 const Question = require('../models/Question');
 const { wrap } = require('../lib/errors');
+const { signData } = require('../lib/auth');
 const { TEST } = require('../public/js/data.js');
 
 router.get('/types', wrap(async (req, res) => {
@@ -26,7 +27,9 @@ router.get('/questions', wrap(async (req, res) => {
   }
   const all = [...core, ...picked.slice(0, want)];
   for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
-  res.json(all);
+  // The test token is signed by the server and lists exactly which questions this test has,
+  // so on submit nobody can swap in questions they picked themselves.
+  res.json({ token: signData({ q: all.map((q) => q.code) }, 3 * 3600 * 1000), questions: all });
 }));
 
 module.exports = router;

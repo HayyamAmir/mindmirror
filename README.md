@@ -34,12 +34,18 @@ Check in a terminal: `node -v` and `mongosh --version`.
 npm install
 ```
 
-This creates the `node_modules` folder (express, mongoose, bcryptjs, dotenv, @google/genai).
+This creates the `node_modules` folder (express, mongoose, bcryptjs, dotenv, @google/genai, google-auth-library, nodemailer).
 
 ## 4. Make the `.env` file
 
 Copy `.env.example` and rename the copy to **`.env`** (same folder as `server.js`).
-Change `AUTH_SECRET` to any long text. Add your Gemini key if you have one (optional).
+- `AUTH_SECRET`: at least 32 random characters. Make one with
+  `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
+  On your own computer it may stay empty (a random one is used, so you are logged out after every restart).
+  **When live it is required** — the server does not start without it.
+- `ADMIN_PASSWORD`: leave empty locally and the server prints a random admin password once in the terminal.
+  When live it must be at least 10 characters.
+- Gemini key: optional.
 
 ## 5. Connect the database
 
@@ -63,7 +69,8 @@ npm start
 You should see `Connected to MongoDB` and `MindMirror is running at http://localhost:5000`.
 Open **http://localhost:5000** in the browser. Refresh Compass to see `mindmirror_db`.
 
-- Admin login: `admin@mindmirror.com` / `admin123` (from `.env`)
+- Admin login: `ADMIN_EMAIL` with `ADMIN_PASSWORD` from `.env` (or the random password printed the first time)
+- `npm test` runs the automated tests (no database needed).
 - `npm run dev` restarts the server automatically when you save a file.
 
 ## 7. Database scripts (for the report / viva)
@@ -89,10 +96,12 @@ MindMirror/
 ├─ .env.example         settings template → copy to .env
 ├─ models/              Mongoose schemas: User, PersonalityType, Question, Result
 ├─ routes/              API: auth, content (types + questions), results, admin
-├─ lib/                 validators ($jsonSchema), setup (seed), auth (bcrypt + token), insight (Gemini), errors
+├─ lib/                 validators ($jsonSchema), setup (seed), auth (bcrypt + token), rateLimit, insight (Gemini), errors
+├─ test/                automated tests (npm test)
 ├─ db/                  mongosh / node scripts 01–07
 └─ public/              the website
-   ├─ *.html            10 pages: index, about, login, test, result, types, history, profile, stats, admin
+   ├─ *.html            14 pages: index, about, login, reset-password, test, result, types, history, profile,
+   │                    admin: dashboard, stats, admin (questions), users, users-results
    ├─ css/style.css
    ├─ img/logo-mark.png
    └─ js/               data, scoring, i18n (4 languages), icons, common, pdf, lang-content, lang-questions
@@ -103,15 +112,26 @@ MindMirror/
 | Method | Route | |
 |---|---|---|
 | POST | `/api/auth/signup`, `/api/auth/login` | account |
-| GET / PATCH | `/api/auth/me` | my account / change name |
+| POST | `/api/auth/google` | sign in with Google |
+| POST | `/api/auth/forgot-password`, `/api/auth/reset-password` | password reset by email |
+| GET / PATCH / DELETE | `/api/auth/me` | my account / change name / delete account + all my results |
 | PATCH | `/api/auth/password` | change password |
 | GET | `/api/types` | 15 types |
-| GET | `/api/questions` | a new 20-question test |
-| POST | `/api/results` | submit answers → result |
+| GET | `/api/questions` | a new 20-question test + a signed `token` listing its questions |
+| POST | `/api/results` | submit `{ testToken, answers }` → result |
 | GET | `/api/results/me?limit&skip` | my history |
 | GET / DELETE | `/api/results/:id` | one result |
-| GET | `/api/admin/reports` | statistics (admin) |
+| GET | `/api/admin/reports`, `/api/admin/dashboard` | statistics (admin) |
+| GET | `/api/admin/users`, `/api/admin/results[/:id]` | users and their results (admin) |
 | GET / POST / PUT / DELETE | `/api/admin/questions[/:code]`, PATCH `/:code/toggle` | question manager (admin) |
+
+## Security
+
+- Passwords: bcrypt hashes. Reset links: only a SHA-256 hash of the token is stored, valid 30 minutes.
+- Login tokens are HMAC-signed with `AUTH_SECRET`; no built-in secret or admin password exists.
+- Rate limits: login 10 tries / 15 min per IP + email, sign-up 5 / hour per IP, reset emails 3 / hour per email,
+  test submits 30 / hour per user. Too many → HTTP 429. (On Vercel each instance counts separately.)
+- A test can only be submitted with the exact questions the server gave out (signed test token).
 
 ## Problems?
 

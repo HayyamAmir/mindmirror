@@ -7,6 +7,7 @@ const User = require('../models/User');
 const Result = require('../models/Result');
 const { makeToken, requireAuth, hashPassword, checkPassword } = require('../lib/auth');
 const { wrap } = require('../lib/errors');
+const { loginLimit, signupLimit, forgotLimit, resetLimit, passwordLimit } = require('../lib/rateLimit');
 
 const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email, role: u.role, createdAt: u.createdAt, google: !!u.googleId });
 const googleClient = new OAuth2Client();
@@ -22,7 +23,7 @@ function mailer() {
   });
 }
 
-router.post('/signup', wrap(async (req, res) => {
+router.post('/signup', signupLimit, wrap(async (req, res) => {
   const { name, email, password } = req.body || {};
   const cleanName = String(name || '').trim();
   const cleanEmail = String(email || '').toLowerCase().trim();
@@ -33,14 +34,14 @@ router.post('/signup', wrap(async (req, res) => {
   res.status(201).json({ token: makeToken(user), user: publicUser(user) });
 }));
 
-router.post('/login', wrap(async (req, res) => {
+router.post('/login', loginLimit, wrap(async (req, res) => {
   const { email, password } = req.body || {};
   const user = await User.findOne({ email: String(email || '').toLowerCase().trim() });
   if (!user || !user.passwordHash || !(await checkPassword(String(password || ''), user.passwordHash))) return res.status(401).json({ error: 'Invalid email or password.' });
   res.json({ token: makeToken(user), user: publicUser(user) });
 }));
 
-router.post('/google', wrap(async (req, res) => {
+router.post('/google', loginLimit, wrap(async (req, res) => {
   const credential = String((req.body || {}).credential || '');
   if (!credential || !process.env.GOOGLE_CLIENT_ID) return res.status(503).json({ error: 'Google Login is not configured yet. Add GOOGLE_CLIENT_ID to your .env file.' });
   let ticket;
@@ -59,7 +60,7 @@ router.post('/google', wrap(async (req, res) => {
   res.json({ token: makeToken(user), user: publicUser(user) });
 }));
 
-router.post('/forgot-password', wrap(async (req, res) => {
+router.post('/forgot-password', forgotLimit, wrap(async (req, res) => {
   const email = String((req.body || {}).email || '').toLowerCase().trim();
   const generic = { ok: true, message: 'If an account exists for that email, a password reset link has been sent.' };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(200).json(generic);
@@ -89,7 +90,7 @@ router.post('/forgot-password', wrap(async (req, res) => {
   res.json(generic);
 }));
 
-router.post('/reset-password', wrap(async (req, res) => {
+router.post('/reset-password', resetLimit, wrap(async (req, res) => {
   const { token, password } = req.body || {};
   if (typeof password !== 'string' || password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
   if (!token || typeof token !== 'string') return res.status(400).json({ error: 'This reset link is invalid or expired.' });
@@ -114,7 +115,7 @@ router.patch('/me', requireAuth, wrap(async (req, res) => {
   if (!user) return res.status(401).json({ error: 'Please log in again.' });
   res.json(publicUser(user));
 }));
-router.patch('/password', requireAuth, wrap(async (req, res) => {
+router.patch('/password', requireAuth, passwordLimit, wrap(async (req, res) => {
   const { current, password } = req.body || {};
   const user = await User.findById(req.user.id);
   if (!user) return res.status(401).json({ error: 'Please log in again.' });
@@ -124,7 +125,7 @@ router.patch('/password', requireAuth, wrap(async (req, res) => {
 }));
 
 // Delete my account: removes the user AND all of their results (no orphan data left behind)
-router.delete('/me', requireAuth, wrap(async (req, res) => {
+router.delete('/me', requireAuth, passwordLimit, wrap(async (req, res) => {
   const { password, confirm } = req.body || {};
   const user = await User.findById(req.user.id);
   if (!user) return res.status(401).json({ error: 'Please log in again.' });

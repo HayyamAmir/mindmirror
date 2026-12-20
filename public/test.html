@@ -54,7 +54,7 @@
 {
   renderChrome('test.html');
   const main = document.querySelector('main');
-  let Q = [], idx = 0; const answers = [];       // answers[i] = chosen option index of Q[i]
+  let Q = [], idx = 0, testToken = ''; const answers = [];       // answers[i] = chosen option index of Q[i]
   const ok = gate(main);
   if (ok) load();
 
@@ -68,7 +68,8 @@
     fillIntro();
     try {
       // GET /api/questions → 10 core questions + 10 random ones from the pool, mixed (a new set for every test)
-      Q = await api('/api/questions');
+      const d = await api('/api/questions');
+      Q = d.questions; testToken = d.token;     // signed list of this test's questions, sent back on submit
       fillIntro(); $('startBtn').disabled = false;
     } catch (e) { showError(main, e.message); }
   }
@@ -108,7 +109,7 @@
     $('quiz').hidden = true; $('working').hidden = false;
     try {
       // The server checks the answers, calculates the scores, asks Gemini (in the chosen language) and saves the result in MongoDB
-      const r = await api('/api/results', { method: 'POST', body: JSON.stringify({ lang: LANG, answers: Q.map((q, i) => ({ code: q.code, choice: answers[i] })) }) });
+      const r = await api('/api/results', { method: 'POST', body: JSON.stringify({ lang: LANG, testToken, answers: Q.map((q, i) => ({ code: q.code, choice: answers[i] })) }) });
       go('result.html?id=' + r._id);
     } catch (e) { $('working').hidden = true; $('quiz').hidden = false; toast(e.message); }
   }

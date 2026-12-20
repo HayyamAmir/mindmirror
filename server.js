@@ -15,6 +15,8 @@ const PORT = process.env.PORT || 5000;
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/mindmirror_db';
 
 const app = express();
+app.set('trust proxy', 1);                       // behind Vercel/hosting proxy: req.ip = the real visitor IP (used by the rate limiter)
+app.disable('x-powered-by');
 app.disable('x-powered-by');
 app.use(express.json({ limit: '200kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
