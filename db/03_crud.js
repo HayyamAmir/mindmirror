@@ -6,12 +6,15 @@
 const mm = db.getSiblingDB('mindmirror_db');
 const show = (title, x) => { print('\n--- ' + title + ' ---'); printjson(x); };
 
+// clean up leftovers from an earlier run
+mm.users.deleteMany({ email: 'crud.test@example.com' }); mm.questions.deleteMany({ code: 'Q90' });
+
 // ---------- CREATE ----------
 const u = mm.users.insertOne({ name: 'CRUD Test User', email: 'crud.test@example.com',
   passwordHash: '$2a$10$abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOP', role: 'user', createdAt: new Date() });
 show('Create user', u);
 
-const q = mm.questions.insertOne({ code: 'Q90', trait: 'lead', text: 'People often come to me for advice on group decisions.',
+const q = mm.questions.insertOne({ code: 'Q90', trait: 'lead', pool: 'rotating', text: 'People often come to me for advice on group decisions.',
   kind: 'likert', reverse: false, order: 90, active: false,
   options: [{ label: 'Strongly disagree', score: 0 }, { label: 'Disagree', score: 25 }, { label: 'Neutral', score: 50 },
             { label: 'Agree', score: 75 }, { label: 'Strongly agree', score: 100 }] });

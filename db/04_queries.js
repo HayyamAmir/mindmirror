@@ -34,11 +34,11 @@ show('AQ-8 Latest result with the user name and type description ($lookup join)'
     { $sort: { completedAt: -1 } }, { $limit: 1 },
     { $lookup: { from: 'users', localField: 'userId', foreignField: '_id', as: 'user' } },
     { $lookup: { from: 'personality_types', localField: 'mainType', foreignField: 'code', as: 'type' } },
-    { $project: { _id: 0, user: { $first: '$user.name' }, mainType: 1, introvertKind: 1, match: 1, description: { $first: '$type.description' } } },
+    { $project: { _id: 0, user: { $first: '$user.name' }, mainType: 1, styleType: 1, match: 1, description: { $first: '$type.description' } } },
   ]));
 
 show('AQ-9 Introverts with no clear kind (null check)',
-  mm.results.countDocuments({ mainType: 'Introvert', introvertKind: null }));
+  mm.results.countDocuments({ mainType: 'Introvert', styleType: null }));
 
 show('AQ-10 Socially energetic leaders ($expr comparing two embedded fields)',
   mm.results.countDocuments({ $expr: { $and: [{ $gte: ['$traitScores.social', 65] }, { $gte: ['$traitScores.lead', 65] }] } }));

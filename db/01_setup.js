@@ -63,9 +63,11 @@ const validators = {
         "group": {
           "enum": [
             "main",
-            "intro",
             "style"
           ]
+        },
+        "tr": {
+          "bsonType": "object"
         },
         "description": {
           "bsonType": "string",
@@ -94,6 +96,7 @@ const validators = {
       "required": [
         "code",
         "trait",
+        "pool",
         "text",
         "kind",
         "reverse",
@@ -114,12 +117,17 @@ const validators = {
             "imag",
             "emotion",
             "lead",
-            "otherness",
-            "introSoc",
-            "introThink",
-            "introAnx",
-            "introRes"
+            "otherness"
           ]
+        },
+        "pool": {
+          "enum": [
+            "core",
+            "rotating"
+          ]
+        },
+        "tr": {
+          "bsonType": "object"
         },
         "text": {
           "bsonType": "string",
@@ -189,7 +197,7 @@ const validators = {
         },
         "answers": {
           "bsonType": "array",
-          "minItems": 24,
+          "minItems": 20,
           "maxItems": 100,
           "items": {
             "bsonType": "object",
@@ -260,26 +268,6 @@ const validators = {
               "bsonType": "number",
               "minimum": 0,
               "maximum": 100
-            },
-            "introSoc": {
-              "bsonType": "number",
-              "minimum": 0,
-              "maximum": 100
-            },
-            "introThink": {
-              "bsonType": "number",
-              "minimum": 0,
-              "maximum": 100
-            },
-            "introAnx": {
-              "bsonType": "number",
-              "minimum": 0,
-              "maximum": 100
-            },
-            "introRes": {
-              "bsonType": "number",
-              "minimum": 0,
-              "maximum": 100
             }
           }
         },
@@ -290,15 +278,6 @@ const validators = {
             "Ambivert",
             "Omnivert",
             "Otrovert"
-          ]
-        },
-        "introvertKind": {
-          "enum": [
-            "Social Introvert",
-            "Thinking Introvert",
-            "Anxious Introvert",
-            "Restrained Introvert",
-            null
           ]
         },
         "styleType": {
@@ -314,6 +293,14 @@ const validators = {
             "Leader",
             "Supporter",
             null
+          ]
+        },
+        "lang": {
+          "enum": [
+            "en",
+            "gb",
+            "es",
+            "it"
           ]
         },
         "match": {
@@ -346,7 +333,9 @@ print('\n=== Indexes ===');
 mm.users.createIndex({ email: 1 }, { unique: true, name: 'email_unique' });
 mm.personality_types.createIndex({ code: 1 }, { unique: true, name: 'code_unique' });
 mm.questions.createIndex({ code: 1 }, { unique: true, name: 'code_unique' });
-mm.questions.createIndex({ active: 1, order: 1 }, { name: 'active_order' });
+mm.questions.createIndex({ active: 1, pool: 1, trait: 1 }, { name: 'active_pool_trait' });
+mm.questions.createIndex({ order: 1 }, { name: 'order_idx' });
+mm.personality_types.createIndex({ group: 1 }, { name: 'group_idx' });
 mm.questions.createIndex({ text: 'text' }, { name: 'text_search' });
 mm.results.createIndex({ userId: 1, attemptNo: 1 }, { unique: true, name: 'user_attempt_unique' });
 mm.results.createIndex({ userId: 1, completedAt: -1 }, { name: 'user_history' });

@@ -1,18 +1,22 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Manage Questions · MindMirror</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Questions · MindMirror</title>
+  <meta name="description" content="MindMirror — a short personality test with an AI-written report. Reflect · Think · Grow.">
+  <link rel="icon" type="image/png" href="img/logo-mark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script>try { document.documentElement.setAttribute('data-theme', JSON.parse(localStorage.getItem('mm_theme')) || 'dark'); } catch (e) {}</script>
 </head>
 <body>
 <main class="fade" id="page">
-  <span class="tag">Manage Questions · Admin</span>
+  
   <h1>Question bank</h1>
-  <p class="lead">Add, edit, turn off or delete test questions. Every save is checked against the same rules as the MongoDB schema validation.</p>
+  <p class="lead">Add, edit, turn off or delete test questions. Every test shows all active <b>Core</b> questions plus a random pick from the <b>Rotating</b> pool. Every save is checked against the same rules as the MongoDB schema validation.</p>
   <div class="toolbar">
     <input id="search" placeholder="Search question text…" aria-label="Search questions">
     <select id="fTrait" aria-label="Filter by trait"><option value="">All traits / scales</option></select>
@@ -36,6 +40,9 @@
       <div><label for="eKind">Kind</label><select id="eKind"><option value="likert">Agree / disagree (5 options)</option><option value="mcq">Situation (custom options)</option></select></div>
       <div><label for="eOrder">Order</label><input id="eOrder" type="number" min="1"></div>
     </div>
+    <label for="ePool">Test group</label>
+    <select id="ePool"><option value="core">Core — shown in every test</option><option value="rotating">Rotating — picked at random from the pool</option></select>
+    <p class="note">Each test = all active Core questions + random Rotating questions (see TEST in data.js). The built-in questions come with English (UK), Spanish and Italian translations; a new question is shown in English in the other languages, and if you change the English wording of a question its translations are removed.</p>
     <div id="optBox"></div>
     <label class="check"><input type="checkbox" id="eReverse"> Reverse scored (score becomes 100 − score)</label>
     <label class="check"><input type="checkbox" id="eActive" checked> Active (shown in the test)</label>
@@ -48,8 +55,12 @@
     <div class="row" style="justify-content:flex-end"><button class="btn ghost" id="cNo">Cancel</button><button class="btn" id="cYes">Delete</button></div></div>
 </div>
 
+<script src="js/lang-content.js"></script>
+<script src="js/lang-questions.js"></script>
 <script src="js/data.js"></script>
 <script src="js/scoring.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/common.js"></script>
 <script>
 {
@@ -57,7 +68,7 @@
   const page = $('page');
   if (gate(page, 'admin')) {
     let Q = [], editing = null, delCode = null;
-    const traitOpts = Object.entries(SCALES).map(([k, t]) => `<option value="${k}">${t.icon} ${t.name}</option>`).join('');
+    const traitOpts = Object.entries(SCALES).map(([k, t]) => `<option value="${k}">${icon(t.icon, 16)} ${t.name}</option>`).join('');
     $('fTrait').insertAdjacentHTML('beforeend', traitOpts); $('eTrait').innerHTML = traitOpts;
 
     async function load() {
@@ -66,8 +77,8 @@
     function render() {
       const s = $('search').value.trim().toLowerCase(), tr = $('fTrait').value, st = $('fStatus').value;
       const rows = Q.filter((q) => (!s || q.text.toLowerCase().includes(s) || q.code.toLowerCase().includes(s)) && (!tr || q.trait === tr) && (st === '' || q.active === (st === '1')));
-      $('tbl').innerHTML = `<thead><tr><th>Code</th><th>Trait</th><th>Question</th><th>Kind</th><th>Reverse</th><th>Status</th><th>Actions</th></tr></thead><tbody>` +
-        rows.map((q) => { const t = SCALES[q.trait] || { icon: '', name: q.trait }; return `<tr><td><b>${esc(q.code)}</b></td><td style="white-space:nowrap">${t.icon} ${t.name}</td><td>${esc(q.text)}</td><td>${q.kind === 'mcq' ? 'Situation' : 'Agree/Disagree'}</td><td>${q.reverse ? 'Yes' : 'No'}</td>
+      $('tbl').innerHTML = `<thead><tr><th>Code</th><th>Trait</th><th>Question</th><th>Kind</th><th>Group</th><th>Reverse</th><th>Status</th><th>Actions</th></tr></thead><tbody>` +
+        rows.map((q) => { const t = SCALES[q.trait] || { icon: '', name: q.trait }; return `<tr><td><b>${esc(q.code)}</b></td><td style="white-space:nowrap">${icon(t.icon, 16)} ${t.name}</td><td>${esc(q.text)}</td><td>${q.kind === 'mcq' ? 'Situation' : 'Agree/Disagree'}</td><td>${q.pool === 'core' ? 'Core' : 'Rotating'}</td><td>${q.reverse ? 'Yes' : 'No'}</td>
           <td><span class="status ${q.active ? 'on' : 'off'}">${q.active ? 'Active' : 'Inactive'}</span></td>
           <td><div class="actions"><button class="btn-sm ghost" data-edit="${esc(q.code)}">Edit</button><button class="btn-sm ghost" data-tog="${esc(q.code)}">${q.active ? 'Turn off' : 'Turn on'}</button><button class="btn-sm danger" data-del="${esc(q.code)}">Delete</button></div></td></tr>`; }).join('') + '</tbody>';
       $('count').textContent = `${rows.length} of ${Q.length} questions shown · ${Q.filter((q) => q.active).length} active`;
@@ -76,10 +87,10 @@
     function optRows(opts) {
       $('optBox').innerHTML = $('eKind').value === 'likert'
         ? `<p class="note" style="margin-top:14px">Uses the standard 5 options: Strongly disagree (0) → Strongly agree (100).</p>`
-        : `<label>Options (2–5) · label and score 0–100</label><div id="optList">${opts.map((o) => `<div class="optrow"><input value="${esc(o.label)}" placeholder="Option text"><input type="number" value="${o.score}" min="0" max="100"><button type="button" aria-label="Remove option">✕</button></div>`).join('')}</div><button type="button" class="btn-sm ghost" id="addOpt">+ Add option</button>`;
+        : `<label>Options (2–5) · label and score 0–100</label><div id="optList">${opts.map((o) => `<div class="optrow"><input value="${esc(o.label)}" placeholder="Option text"><input type="number" value="${o.score}" min="0" max="100"><button type="button" aria-label="Remove option">${icon('close', 16)}</button></div>`).join('')}</div><button type="button" class="btn-sm ghost" id="addOpt">+ Add option</button>`;
     }
     $('optBox').onclick = (e) => {
-      if (e.target.id === 'addOpt') { if ($('optList').children.length >= 5) return toast('Maximum 5 options'); $('optList').insertAdjacentHTML('beforeend', `<div class="optrow"><input placeholder="Option text"><input type="number" value="50" min="0" max="100"><button type="button" aria-label="Remove option">✕</button></div>`); }
+      if (e.target.id === 'addOpt') { if ($('optList').children.length >= 5) return toast('Maximum 5 options'); $('optList').insertAdjacentHTML('beforeend', `<div class="optrow"><input placeholder="Option text"><input type="number" value="50" min="0" max="100"><button type="button" aria-label="Remove option">${icon('close', 16)}</button></div>`); }
       if (e.target.closest('.optrow button')) e.target.closest('.optrow').remove();
     };
     $('eKind').onchange = () => optRows([{ label: '', score: 0 }, { label: '', score: 100 }]);
@@ -90,7 +101,7 @@
       $('eCode').value = q ? q.code : 'Q' + String(Math.max(0, ...Q.map((x) => +x.code.slice(1) || 0)) + 1).padStart(2, '0');
       $('eCode').disabled = !!q;
       $('eTrait').value = q ? q.trait : 'social'; $('eText').value = q ? q.text : '';
-      $('eKind').value = q ? q.kind : 'likert'; $('eOrder').value = q ? q.order : Q.length + 1;
+      $('eKind').value = q ? q.kind : 'likert'; $('eOrder').value = q ? q.order : Q.length + 1; $('ePool').value = q && q.pool ? q.pool : 'rotating';
       $('eReverse').checked = q ? q.reverse : false; $('eActive').checked = q ? q.active : true;
       optRows(q && q.kind === 'mcq' ? q.options : [{ label: '', score: 0 }, { label: '', score: 100 }]);
       $('eErr').textContent = ''; $('editor').hidden = false; $('eText').focus();
@@ -111,7 +122,7 @@
         if (options.some((o) => !o.label)) return err('Every option needs text.');
         if (options.some((o) => !Number.isFinite(o.score) || o.score < 0 || o.score > 100)) return err('Option scores must be between 0 and 100.');
       }
-      const doc = { code, trait: $('eTrait').value, text, kind, reverse: $('eReverse').checked, active: $('eActive').checked, order, options };
+      const doc = { code, trait: $('eTrait').value, text, kind, pool: $('ePool').value, reverse: $('eReverse').checked, active: $('eActive').checked, order, options };
       try {
         if (editing) await api('/api/admin/questions/' + editing, { method: 'PUT', body: JSON.stringify(doc) });
         else await api('/api/admin/questions', { method: 'POST', body: JSON.stringify(doc) });

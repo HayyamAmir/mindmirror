@@ -1,7 +1,7 @@
 {
   "name": "mindmirror",
-  "version": "1.0.0",
-  "description": "MindMirror — AI-powered personality assessment (Node.js + Express + MongoDB). ADBMS PBL project.",
+  "version": "3.0.0",
+  "description": "MindMirror — personality test with AI insight (Node.js + Express + MongoDB). ADBMS PBL project.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -15,6 +15,11 @@
     "bcryptjs": "^2.4.3",
     "dotenv": "^16.4.5",
     "express": "^4.21.0",
-    "mongoose": "^8.6.0"
+    "google-auth-library": "^11.4.0",
+    "mongoose": "^8.6.0",
+    "nodemailer": "^10.6.4"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }
