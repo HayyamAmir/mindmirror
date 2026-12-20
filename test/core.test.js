@@ -31,6 +31,11 @@ test('a test token cannot be used as a login token', () => {
   assert.strictEqual(auth.readToken(auth.signData({ q: ['Q01'] }, 60000)), null);
 });
 
+test('weak admin passwords are detected', () => {
+  for (const p of ['admin123', 'ADMIN123', 'password', 'short', '', undefined]) assert.ok(auth.isWeakAdminPassword(p), String(p));
+  assert.ok(!auth.isWeakAdminPassword('Str0ng-Admin-Pass!'));
+});
+
 test('rate limiter blocks after the limit with 429', () => {
   const lim = rateLimit({ windowMs: 60000, max: 2 });
   const req = { ip: '1.2.3.4' };

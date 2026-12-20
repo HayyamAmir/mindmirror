@@ -5,7 +5,7 @@ const { OAuth2Client } = require('google-auth-library');
 const nodemailer = require('nodemailer');
 const User = require('../models/User');
 const Result = require('../models/Result');
-const { makeToken, requireAuth, hashPassword, checkPassword } = require('../lib/auth');
+const { makeToken, requireAuth, hashPassword, checkPassword, IS_PROD, WEAK_ADMIN, isWeakAdminPassword } = require('../lib/auth');
 const { wrap } = require('../lib/errors');
 const { loginLimit, signupLimit, forgotLimit, resetLimit, passwordLimit } = require('../lib/rateLimit');
 
@@ -38,6 +38,10 @@ router.post('/login', loginLimit, wrap(async (req, res) => {
   const { email, password } = req.body || {};
   const user = await User.findOne({ email: String(email || '').toLowerCase().trim() });
   if (!user || !user.passwordHash || !(await checkPassword(String(password || ''), user.passwordHash))) return res.status(401).json({ error: 'Invalid email or password.' });
+  // live site: an admin may not log in with an old default / easy password like admin123
+  if (IS_PROD && user.role === 'admin' && WEAK_ADMIN.includes(String(password).toLowerCase())) {
+    return res.status(403).json({ error: 'This admin password is too weak for a live site. Set a strong ADMIN_PASSWORD (10+ characters) on the server and restart it.' });
+  }
   res.json({ token: makeToken(user), user: publicUser(user) });
 }));
 
@@ -97,6 +101,7 @@ router.post('/reset-password', resetLimit, wrap(async (req, res) => {
   const hashed = crypto.createHash('sha256').update(token).digest('hex');
   const user = await User.findOne({ resetPasswordToken: hashed, resetPasswordExpires: { $gt: new Date() } }).select('+resetPasswordToken +resetPasswordExpires');
   if (!user) return res.status(400).json({ error: 'This reset link is invalid or expired. Please request a new one.' });
+  if (user.role === 'admin' && isWeakAdminPassword(password)) return res.status(400).json({ error: 'Admin password must be at least 10 characters and not an easy one like admin123.' });
   user.passwordHash = await hashPassword(password);
   user.resetPasswordToken = null; user.resetPasswordExpires = null;
   await user.save();
@@ -121,6 +126,7 @@ router.patch('/password', requireAuth, passwordLimit, wrap(async (req, res) => {
   if (!user) return res.status(401).json({ error: 'Please log in again.' });
   if (!user.passwordHash || !(await checkPassword(String(current || ''), user.passwordHash))) return res.status(400).json({ error: 'Your current password is wrong. Use Forgot Password if you do not know it.' });
   if (typeof password !== 'string' || password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+  if (user.role === 'admin' && isWeakAdminPassword(password)) return res.status(400).json({ error: 'Admin password must be at least 10 characters and not an easy one like admin123.' });
   user.passwordHash = await hashPassword(password); await user.save(); res.json({ ok: true });
 }));
 
