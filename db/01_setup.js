@@ -31,6 +31,26 @@ const validators = {
           "bsonType": "string",
           "minLength": 20
         },
+        "googleId": {
+          "bsonType": [
+            "string",
+            "null"
+          ]
+        },
+        "resetPasswordToken": {
+          "bsonType": [
+            "string",
+            "null"
+          ],
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "resetPasswordExpires": {
+          "bsonType": [
+            "date",
+            "null"
+          ]
+        },
         "role": {
           "enum": [
             "user",
@@ -314,6 +334,12 @@ const validators = {
             "null"
           ]
         },
+        "aiSource": {
+          "enum": [
+            "gemini",
+            "rules"
+          ]
+        },
         "completedAt": {
           "bsonType": "date"
         }
@@ -331,6 +357,7 @@ for (const [name, validator] of Object.entries(validators)) {
 
 print('\n=== Indexes ===');
 mm.users.createIndex({ email: 1 }, { unique: true, name: 'email_unique' });
+mm.users.createIndex({ googleId: 1 }, { unique: true, name: 'google_unique', partialFilterExpression: { googleId: { $type: 'string' } } });
 mm.personality_types.createIndex({ code: 1 }, { unique: true, name: 'code_unique' });
 mm.questions.createIndex({ code: 1 }, { unique: true, name: 'code_unique' });
 mm.questions.createIndex({ active: 1, pool: 1, trait: 1 }, { name: 'active_pool_trait' });

@@ -208,6 +208,12 @@ const K = {
   'prof.pw.cur': ['Current password', 'Current password', 'Contraseña actual', 'Password attuale'],
   'prof.pw.new': ['New password', 'New password', 'Nueva contraseña', 'Nuova password'],
   'prof.pw.saved': ['Password changed', 'Password changed', 'Contraseña cambiada', 'Password cambiata'],
+  'prof.del.h': ['Delete account', 'Delete account', 'Eliminar cuenta', 'Elimina account'],
+  'prof.del.p': ['This permanently deletes your account and all of your test results. It cannot be undone.', 'This permanently deletes your account and all of your test results. It cannot be undone.', 'Esto elimina para siempre tu cuenta y todos tus resultados. No se puede deshacer.', 'Questo elimina per sempre il tuo account e tutti i tuoi risultati. Non si può annullare.'],
+  'prof.del.pw': ['Your password', 'Your password', 'Tu contraseña', 'La tua password'],
+  'prof.del.type': ['Type DELETE to confirm', 'Type DELETE to confirm', 'Escribe DELETE para confirmar', 'Scrivi DELETE per confermare'],
+  'prof.del.btn': ['Delete my account', 'Delete my account', 'Eliminar mi cuenta', 'Elimina il mio account'],
+  'prof.del.done': ['Your account was deleted', 'Your account was deleted', 'Tu cuenta fue eliminada', 'Il tuo account è stato eliminato'],
   'prof.recent': ['Recent results', 'Recent results', 'Resultados recientes', 'Risultati recenti'],
   'prof.all': ['View all results', 'View all results', 'Ver todos los resultados', 'Vedi tutti i risultati'],
 };

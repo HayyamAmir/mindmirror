@@ -38,6 +38,14 @@
   <h2 class="sub" data-i18n="prof.recent"></h2>
   <div class="hist" id="list"></div>
   <div class="row"><a class="btn" href="test.html" data-i18n="btn.take"></a><a class="btn ghost" href="history.html" data-i18n="prof.all"></a></div>
+  <form class="card" id="delForm" novalidate hidden style="margin-top:32px">
+    <h3 data-i18n="prof.del.h"></h3>
+    <p class="muted" data-i18n="prof.del.p"></p>
+    <div id="delPwWrap"><label for="dPw" data-i18n="prof.del.pw"></label><input id="dPw" type="password" autocomplete="current-password" dir="ltr"></div>
+    <label for="dConfirm" data-i18n="prof.del.type"></label><input id="dConfirm" autocomplete="off" dir="ltr">
+    <div class="err" id="dErr"></div>
+    <button class="btn-sm danger" style="margin-top:16px" data-i18n="prof.del.btn"></button>
+  </form>
 </main>
 
 <script src="js/lang-content.js"></script>
@@ -69,6 +77,8 @@
           <div class="actions"><a class="btn-sm ghost" href="result.html?id=${r._id}">${t('hist.view')}</a></div></div>`).join('')
         : `<div class="card empty"><h2>${t('hist.empty')}</h2><p class="muted">${t('hist.emptyp')}</p></div>`;
       $('pName').value = me.name;
+      $('delForm').hidden = adm;                                 // admins cannot delete themselves here
+      $('delPwWrap').hidden = !!me.google;                       // Google accounts have no password to type
     }
     async function load() {
       try {
@@ -92,6 +102,16 @@
       if (p1 !== p2) return err(t('err.match'));
       try { await api('/api/auth/password', { method: 'PATCH', body: JSON.stringify({ current: cur, password: p1 }) }); $('pwForm').reset(); toast(t('prof.pw.saved')); }
       catch (er) { err(er.message); }
+    };
+    $('delForm').onsubmit = async (e) => {
+      e.preventDefault(); const err = (m) => ($('dErr').textContent = m); err('');
+      if ($('dConfirm').value.trim() !== 'DELETE') return err(t('prof.del.type'));
+      try {
+        // users + results collections: deleteMany({ userId }) then deleteOne({ _id })
+        await api('/api/auth/me', { method: 'DELETE', body: JSON.stringify({ password: $('dPw').value, confirm: 'DELETE' }) });
+        store.del('session'); toast(t('prof.del.done'));
+        setTimeout(() => (location.href = 'index.html'), 800);
+      } catch (er) { err(er.message); }
     };
     load();
   }

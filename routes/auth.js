@@ -4,10 +4,11 @@ const crypto = require('crypto');
 const { OAuth2Client } = require('google-auth-library');
 const nodemailer = require('nodemailer');
 const User = require('../models/User');
+const Result = require('../models/Result');
 const { makeToken, requireAuth, hashPassword, checkPassword } = require('../lib/auth');
 const { wrap } = require('../lib/errors');
 
-const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email, role: u.role, createdAt: u.createdAt });
+const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email, role: u.role, createdAt: u.createdAt, google: !!u.googleId });
 const googleClient = new OAuth2Client();
 const appUrl = (process.env.APP_URL || `http://localhost:${process.env.PORT || 5000}`).replace(/\/$/, '');
 
@@ -120,6 +121,20 @@ router.patch('/password', requireAuth, wrap(async (req, res) => {
   if (!user.passwordHash || !(await checkPassword(String(current || ''), user.passwordHash))) return res.status(400).json({ error: 'Your current password is wrong. Use Forgot Password if you do not know it.' });
   if (typeof password !== 'string' || password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters.' });
   user.passwordHash = await hashPassword(password); await user.save(); res.json({ ok: true });
+}));
+
+// Delete my account: removes the user AND all of their results (no orphan data left behind)
+router.delete('/me', requireAuth, wrap(async (req, res) => {
+  const { password, confirm } = req.body || {};
+  const user = await User.findById(req.user.id);
+  if (!user) return res.status(401).json({ error: 'Please log in again.' });
+  if (user.role === 'admin') return res.status(403).json({ error: 'Admin accounts cannot be deleted from the profile page.' });
+  if (confirm !== 'DELETE') return res.status(400).json({ error: 'Type DELETE to confirm.' });
+  // Google accounts have a random password nobody knows, so they confirm with DELETE only
+  if (!user.googleId && !(await checkPassword(String(password || ''), user.passwordHash))) return res.status(400).json({ error: 'Your password is wrong.' });
+  const out = await Result.deleteMany({ userId: user._id });          // results first, so a failure never leaves orphans
+  await User.deleteOne({ _id: user._id });
+  res.json({ deleted: true, results: out.deletedCount });
 }));
 
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
